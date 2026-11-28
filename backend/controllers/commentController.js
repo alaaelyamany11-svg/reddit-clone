@@ -55,4 +55,33 @@ async function getPostComments(req, res) {
   res.json({ count: comments.length, comments: tree });
 }
 
-module.exports = { addComment, getPostComments };
+// PATCH /api/comments/:id
+// body: { body: "new text" }
+async function editComment(req, res) {
+  const { id } = req.params;
+  const { body } = req.body || {};
+
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({ message: "Invalid comment id" });
+  }
+  if (!body || !body.trim()) {
+    return res.status(400).json({ message: "Comment cannot be empty" });
+  }
+
+  const comment = await Comment.findById(id);
+  if (!comment) {
+    return res.status(404).json({ message: "Comment not found" });
+  }
+
+  // Only the author can edit
+  if (comment.author.toString() !== req.user._id.toString()) {
+    return res.status(403).json({ message: "You can only edit your own comments" });
+  }
+
+  comment.body = body.trim();
+  await comment.save();
+
+  res.json(comment);
+}
+
+module.exports = { addComment, getPostComments, editComment };
