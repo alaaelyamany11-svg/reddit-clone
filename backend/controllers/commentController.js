@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const Comment = require("../models/Comment");
+const { buildCommentTree } = require("../utils/buildCommentTree");
 
 // POST /api/posts/:postId/comments
 // body: { body: "text", parentId: "optional comment id" }
@@ -38,4 +39,20 @@ async function addComment(req, res) {
   res.status(201).json(comment);
 }
 
-module.exports = { addComment };
+// GET /api/posts/:postId/comments
+async function getPostComments(req, res) {
+  const { postId } = req.params;
+
+  if (!mongoose.isValidObjectId(postId)) {
+    return res.status(400).json({ message: "Invalid post id" });
+  }
+
+  const comments = await Comment.find({ post: postId })
+    .sort({ createdAt: 1 })   // oldest first
+    .lean();                  // plain JS objects, faster and easy to copy
+
+  const tree = buildCommentTree(comments);
+  res.json({ count: comments.length, comments: tree });
+}
+
+module.exports = { addComment, getPostComments };
