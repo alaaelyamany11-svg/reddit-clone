@@ -7,13 +7,14 @@ const mongoose = require("mongoose");
 require("dotenv").config();
 
 const authRoutes = require("./routes/auth");
+const commentRoutes = require("./routes/commentRoutes");
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
-
 app.use("/api/auth", authRoutes);
+app.use("/api", commentRoutes);
 
 app.get("/", (req, res) => {
     res.send("Reddit Clone API is running");
