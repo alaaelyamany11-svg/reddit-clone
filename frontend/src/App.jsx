@@ -1,122 +1,211 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import {
+    BrowserRouter,
+    Routes,
+    Route,
+    Link
+} from "react-router-dom";
 
-function App() {
-  const [count, setCount] = useState(0)
+import { FaReddit } from "react-icons/fa";
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+import {
+    FiSearch,
+    FiHome,
+    FiTrendingUp,
+    FiUser,
+    FiLogOut,
+    FiPlus
+} from "react-icons/fi";
 
-      <div className="ticks"></div>
+import Register from "./pages/Register";
+import Login from "./pages/Login";
+import Profile from "./pages/Profile";
+import SearchUsers from "./pages/SearchUsers";
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+import "./App.css";
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function Navbar() {
+    const token =
+        sessionStorage.getItem("token") === "demo-token";
+
+    function logout() {
+        sessionStorage.removeItem("token");
+        sessionStorage.removeItem("demoUser");
+        window.location.href = "/";
+    }
+
+    return (
+        <header className="reddit-navbar">
+
+            <Link to="/" className="reddit-logo">
+                <FaReddit size={38} />
+                <span>reddit</span>
+            </Link>
+
+            <Link to="/search" className="reddit-search">
+                <FiSearch size={22} />
+                <span>Search Reddit</span>
+            </Link>
+
+            <div className="navbar-actions">
+
+                {token ? (
+                    <>
+                        <Link
+                            to="/profile"
+                            className="nav-button"
+                        >
+                            <FiUser size={20} />
+                            Profile
+                        </Link>
+
+                        <button
+                            className="nav-button"
+                            onClick={logout}
+                        >
+                            <FiLogOut size={20} />
+                            Log Out
+                        </button>
+                    </>
+                ) : (
+                    <>
+                        <Link
+                            to="/register"
+                            className="signup-button"
+                        >
+                            Sign Up
+                        </Link>
+
+                        <Link
+                            to="/login"
+                            className="login-button"
+                        >
+                            Log In
+                        </Link>
+                    </>
+                )}
+
+            </div>
+
+        </header>
+    );
 }
 
-export default App
+function Sidebar() {
+    return (
+        <aside className="reddit-sidebar">
+
+            <Link to="/">
+                <FiHome size={22} />
+                Home
+            </Link>
+
+            <div className="sidebar-item">
+                <FiTrendingUp size={22} />
+                Popular
+            </div>
+
+            <Link to="/search">
+                <FiSearch size={22} />
+                Explore
+            </Link>
+
+            <hr />
+
+            <p className="sidebar-title">
+                COMMUNITIES
+            </p>
+
+            <div className="sidebar-item">
+                <FiPlus size={22} />
+                Create a community
+            </div>
+
+            <hr />
+
+            <p className="sidebar-title">
+                RESOURCES
+            </p>
+
+            <div className="sidebar-item">
+                <FaReddit size={22} />
+                About Reddit
+            </div>
+
+        </aside>
+    );
+}
+
+function Home() {
+    return (
+        <div className="reddit-home">
+
+            <h2>Welcome to Reddit</h2>
+
+            <p>
+                Discover communities and join the conversation.
+            </p>
+
+        </div>
+    );
+}
+
+function App() {
+    return (
+        <BrowserRouter>
+
+            <Navbar />
+
+            <div className="reddit-layout">
+
+                <Sidebar />
+
+                <main className="reddit-content">
+
+                    <Routes>
+
+                        <Route
+                            path="/"
+                            element={<Home />}
+                        />
+
+                        <Route
+                            path="/login"
+                            element={
+                                <>
+                                    <Home />
+                                    <Login />
+                                </>
+                            }
+                        />
+
+                        <Route
+                            path="/register"
+                            element={
+                                <>
+                                    <Home />
+                                    <Register />
+                                </>
+                            }
+                        />
+
+                        <Route
+                            path="/profile"
+                            element={<Profile />}
+                        />
+
+                        <Route
+                            path="/search"
+                            element={<SearchUsers />}
+                        />
+
+                    </Routes>
+
+                </main>
+
+            </div>
+
+        </BrowserRouter>
+    );
+}
+
+export default App;
