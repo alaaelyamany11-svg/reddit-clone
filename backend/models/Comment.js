@@ -23,6 +23,10 @@ const commentSchema = new mongoose.Schema(
       ref: 'Comment',   // a comment points to another comment
       default: null,    // null = top-level comment
     },
+    isDeleted: {
+      type: Boolean,
+      default: false,
+    },
   },
   { timestamps: true }  // adds createdAt and updatedAt automatically
 );
