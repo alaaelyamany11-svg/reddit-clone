@@ -25,3 +25,23 @@
   padding-left: 16px;
   border-left: 2px solid #edeff1;
 }
+
+.comment-action {
+  background: none;
+  border: none;
+  padding: 2px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #576f76;
+  cursor: pointer;
+}
+
+.comment-action:hover {
+  background: #edeff1;
+  border-radius: 4px;
+}
+
+.comment-actions {
+  display: flex;
+  gap: 4px;
+}
