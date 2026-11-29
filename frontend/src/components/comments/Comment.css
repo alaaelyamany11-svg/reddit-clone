@@ -1,0 +1,27 @@
+.comment {
+  text-align: left;
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.comment-header {
+  font-size: 12px;
+  color: #576f76;
+}
+
+.comment-author {
+  font-weight: 600;
+  color: #1c1c1c;
+}
+
+.comment-body {
+  margin: 4px 0;
+  color: #1c1c1c;
+}
+
+/* The indented thread line, like on Reddit */
+.comment-replies {
+  margin-left: 12px;
+  padding-left: 16px;
+  border-left: 2px solid #edeff1;
+}
