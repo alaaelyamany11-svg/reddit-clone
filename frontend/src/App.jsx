@@ -1,122 +1,632 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import {
+    BrowserRouter,
+    Routes,
+    Route,
+    Link
+} from "react-router-dom";
 
-function App() {
-  const [count, setCount] = useState(0)
+import { FaReddit } from "react-icons/fa";
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+import {
+    FiSearch,
+    FiHome,
+    FiTrendingUp,
+    FiUser,
+    FiLogOut,
+    FiPlus
+} from "react-icons/fi";
 
-      <div className="ticks"></div>
+import Register from "./pages/Register";
+import Login from "./pages/Login";
+import Profile from "./pages/Profile";
+import SearchUsers from "./pages/SearchUsers";
+import { useState } from "react";
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+import "./App.css";
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function Navbar() {
+    const token =
+        sessionStorage.getItem("token") === "demo-token";
+
+    function logout() {
+        sessionStorage.removeItem("token");
+        sessionStorage.removeItem("demoUser");
+        window.location.href = "/";
+    }
+
+    return (
+        <header className="reddit-navbar">
+
+            <Link to="/" className="reddit-logo">
+                <FaReddit size={38} />
+                <span>reddit</span>
+            </Link>
+
+            <Link to="/search" className="reddit-search">
+                <FiSearch size={22} />
+                <span>Search Reddit</span>
+            </Link>
+
+            <div className="navbar-actions">
+
+                {token ? (
+                    <>
+                        <Link
+                            to="/profile"
+                            className="nav-button"
+                        >
+                            <FiUser size={20} />
+                            Profile
+                        </Link>
+
+                        <button
+                            className="nav-button"
+                            onClick={logout}
+                        >
+                            <FiLogOut size={20} />
+                            Log Out
+                        </button>
+                    </>
+                ) : (
+                    <>
+                        <Link
+                            to="/register"
+                            className="signup-button"
+                        >
+                            Sign Up
+                        </Link>
+
+                        <Link
+                            to="/login"
+                            className="login-button"
+                        >
+                            Log In
+                        </Link>
+                    </>
+                )}
+
+            </div>
+
+        </header>
+    );
 }
 
-export default App
+function Sidebar() {
+    return (
+        <aside className="reddit-sidebar">
+
+            <Link to="/">
+                <FiHome size={22} />
+                Home
+            </Link>
+
+            <div className="sidebar-item">
+                <FiTrendingUp size={22} />
+                Popular
+            </div>
+
+            <Link to="/search">
+                <FiSearch size={22} />
+                Explore
+            </Link>
+
+            <hr />
+
+            <p className="sidebar-title">
+                COMMUNITIES
+            </p>
+
+            <div className="sidebar-item">
+                <FiPlus size={22} />
+                Create a community
+            </div>
+
+            <hr />
+
+            <p className="sidebar-title">
+                RESOURCES
+            </p>
+
+            <div className="sidebar-item">
+                <FaReddit size={22} />
+                About Reddit
+            </div>
+
+        </aside>
+    );
+}
+
+
+function Home() {
+    // Edit states
+    const [editingPostId, setEditingPostId] = useState(null);
+    const [editTitle, setEditTitle] = useState("");
+    const [editContent, setEditContent] = useState("");
+
+    // Posts state
+    const [posts, setPosts] = useState([
+        {
+            id: 1,
+            community: "r/programming",
+            author: "Sara",
+            title: "What are you learning today?",
+            content: "I'm currently learning React and building my first project!",
+            votes: 120,
+            comments: 25
+        },
+        {
+            id: 2,
+            community: "r/technology",
+            author: "Omar",
+            title: "The future of Artificial Intelligence",
+            content: "AI is changing the way we work and learn.",
+            votes: 85,
+            comments: 14
+        },
+        {
+            id: 3,
+            community: "r/gaming",
+            author: "Ali",
+            title: "What is your favorite game?",
+            content: "Share your favorite games and recommendations!",
+            votes: 200,
+            comments: 40
+        }
+    ]);
+
+    // Create post states
+    const [title, setTitle] = useState("");
+    const [content, setContent] = useState("");
+
+    // Sorting state
+    const [sortBy, setSortBy] = useState("new");
+    const [selectedCommunity, setSelectedCommunity] = useState("all");
+
+    // Pagination state
+    const [currentPage, setCurrentPage] = useState(1);
+    const postsPerPage = 2;
+
+    // Voting state
+    const [postVotes, setPostVotes] = useState(
+        posts.map((post) => ({
+            id: post.id,
+            votes: post.votes,
+            userVote: 0
+        }))
+    );
+
+    // Get votes of a specific post
+    const getPostVote = (postId) => {
+        return postVotes.find((post) => post.id === postId);
+    };
+const filteredPosts = selectedCommunity === "all"
+    ? posts
+    : posts.filter(
+        (post) => post.community === selectedCommunity
+    );
+    // Sort posts
+    const sortedPosts = [...filteredPosts].sort((a, b) => {
+        if (sortBy === "top") {
+            const votesA = getPostVote(a.id)?.votes ?? a.votes;
+            const votesB = getPostVote(b.id)?.votes ?? b.votes;
+
+            return votesB - votesA;
+        }
+
+        return 0;
+    });
+
+    // Pagination calculations
+    const totalPages = Math.max(
+        1,
+        Math.ceil(sortedPosts.length / postsPerPage)
+    );
+
+    const startIndex = (currentPage - 1) * postsPerPage;
+
+    const currentPosts = sortedPosts.slice(
+        startIndex,
+        startIndex + postsPerPage
+    );
+
+    // Voting function
+    const handleVote = (postId, voteType) => {
+        setPostVotes((currentVotes) =>
+            currentVotes.map((post) => {
+                if (post.id === postId) {
+                    let newVote = post.votes;
+                    let newUserVote = voteType;
+
+                    if (post.userVote === voteType) {
+                        newVote -= voteType;
+                        newUserVote = 0;
+                    } else {
+                        newVote += voteType - post.userVote;
+                    }
+
+                    return {
+                        ...post,
+                        votes: newVote,
+                        userVote: newUserVote
+                    };
+                }
+
+                return post;
+            })
+        );
+    };
+
+    // Create post function
+    const handleCreatePost = (e) => {
+        e.preventDefault();
+
+        if (title.trim() === "" || content.trim() === "") {
+            return;
+        }
+
+        const newPost = {
+            id: Date.now(),
+            community: "r/programming",
+            author: "You",
+            title: title,
+            content: content,
+            votes: 0,
+            comments: 0
+        };
+
+        setPosts((currentPosts) => [newPost, ...currentPosts]);
+
+        setPostVotes((currentVotes) => [
+            ...currentVotes,
+            {
+                id: newPost.id,
+                votes: 0,
+                userVote: 0
+            }
+        ]);
+
+        setTitle("");
+        setContent("");
+        setCurrentPage(1);
+    };
+
+    // Edit post function
+    const handleEditPost = (post) => {
+        setEditingPostId(post.id);
+        setEditTitle(post.title);
+        setEditContent(post.content);
+    };
+
+    // Save edited post
+    const handleSaveEdit = (postId) => {
+        if (editTitle.trim() === "" || editContent.trim() === "") {
+            return;
+        }
+
+        setPosts((currentPosts) =>
+            currentPosts.map((post) =>
+                post.id === postId
+                    ? {
+                        ...post,
+                        title: editTitle,
+                        content: editContent
+                    }
+                    : post
+            )
+        );
+
+        setEditingPostId(null);
+        setEditTitle("");
+        setEditContent("");
+    };
+
+    // Delete post function
+    const handleDeletePost = (postId) => {
+        setPosts((currentPosts) =>
+            currentPosts.filter((post) => post.id !== postId)
+        );
+
+        setPostVotes((currentVotes) =>
+            currentVotes.filter((post) => post.id !== postId)
+        );
+
+        setCurrentPage(1);
+    };
+
+    return (
+        <div className="reddit-home">
+
+            <h2>Home Feed</h2>
+<div className="community-filters">
+
+    <button
+        onClick={() => {
+            setSelectedCommunity("all");
+            setCurrentPage(1);
+        }}
+    >
+        All Posts
+    </button>
+
+    <button
+        onClick={() => {
+            setSelectedCommunity("r/programming");
+            setCurrentPage(1);
+        }}
+    >
+        r/programming
+    </button>
+
+    <button
+        onClick={() => {
+            setSelectedCommunity("r/technology");
+            setCurrentPage(1);
+        }}
+    >
+        r/technology
+    </button>
+
+    <button
+        onClick={() => {
+            setSelectedCommunity("r/gaming");
+            setCurrentPage(1);
+        }}
+    >
+        r/gaming
+    </button>
+
+</div>
+            {/* Sorting */}
+            <div className="feed-sorting">
+
+                <button
+                    className={sortBy === "new" ? "sort-button active" : "sort-button"}
+                    onClick={() => {
+                        setSortBy("new");
+                        setCurrentPage(1);
+                    }}
+                >
+                    New
+                </button>
+
+                <button
+                    className={sortBy === "top" ? "sort-button active" : "sort-button"}
+                    onClick={() => {
+                        setSortBy("top");
+                        setCurrentPage(1);
+                    }}
+                >
+                    Top
+                </button>
+
+            </div>
+
+            {/* Create Post */}
+            <form className="create-post-form" onSubmit={handleCreatePost}>
+
+                <h3>Create a Post</h3>
+
+                <input
+                    type="text"
+                    placeholder="Post title..."
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                />
+
+                <textarea
+                    placeholder="What do you want to share?"
+                    value={content}
+                    onChange={(e) => setContent(e.target.value)}
+                />
+
+                <button type="submit">
+                    Create Post
+                </button>
+
+            </form>
+
+            {/* Posts Feed */}
+            <div className="posts-container">
+
+                {currentPosts.map((post) => (
+
+                    <div className="post-card" key={post.id}>
+
+                        <p>
+                            {post.community} · Posted by {post.author}
+                        </p>
+
+                        {/* Edit Form or Post Content */}
+                        {editingPostId === post.id ? (
+
+                            <div className="edit-post-form">
+
+                                <input
+                                    value={editTitle}
+                                    onChange={(e) => setEditTitle(e.target.value)}
+                                />
+
+                                <textarea
+                                    value={editContent}
+                                    onChange={(e) => setEditContent(e.target.value)}
+                                />
+
+                                <button
+                                    type="button"
+                                    onClick={() => handleSaveEdit(post.id)}
+                                >
+                                    Save
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setEditingPostId(null);
+                                        setEditTitle("");
+                                        setEditContent("");
+                                    }}
+                                >
+                                    Cancel
+                                </button>
+
+                            </div>
+
+                        ) : (
+
+                            <>
+                                <h3>{post.title}</h3>
+                                <p>{post.content}</p>
+                            </>
+
+                        )}
+
+                        {/* Edit and Delete */}
+                        {post.author === "You" && editingPostId !== post.id && (
+
+                            <div className="post-management">
+
+                                <button
+                                    type="button"
+                                    onClick={() => handleEditPost(post)}
+                                >
+                                    Edit
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => handleDeletePost(post.id)}
+                                >
+                                    Delete
+                                </button>
+
+                            </div>
+
+                        )}
+
+                        {/* Voting */}
+                        <div className="post-actions">
+
+                            <button
+                                type="button"
+                                className={getPostVote(post.id)?.userVote === 1
+                                    ? "vote-button active"
+                                    : "vote-button"}
+                                onClick={() => handleVote(post.id, 1)}
+                            >
+                                ▲
+                            </button>
+
+                            <span>
+                                {getPostVote(post.id)?.votes}
+                            </span>
+
+                            <button
+                                type="button"
+                                className={getPostVote(post.id)?.userVote === -1
+                                    ? "vote-button active"
+                                    : "vote-button"}
+                                onClick={() => handleVote(post.id, -1)}
+                            >
+                                ▼
+                            </button>
+
+                            <span>
+                                💬 {post.comments} Comments
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                ))}
+
+            </div>
+
+            {/* Pagination */}
+            <div className="pagination">
+
+                <button
+                    onClick={() => setCurrentPage(currentPage - 1)}
+                    disabled={currentPage === 1}
+                >
+                    Previous
+                </button>
+
+                <span>
+                    Page {currentPage} of {totalPages}
+                </span>
+
+                <button
+                    onClick={() => setCurrentPage(currentPage + 1)}
+                    disabled={currentPage >= totalPages}
+                >
+                    Next
+                </button>
+
+            </div>
+
+        </div>
+    );
+}
+
+
+function App() {
+    return (
+        <BrowserRouter>
+
+            <Navbar />
+
+            <div className="reddit-layout">
+
+                <Sidebar />
+
+                <main className="reddit-content">
+
+                    <Routes>
+
+                        <Route
+                            path="/"
+                            element={<Home />}
+                        />
+
+                        <Route
+                            path="/login"
+                            element={
+                                <>
+                                    <Home />
+                                    <Login />
+                                </>
+                            }
+                        />
+
+                        <Route
+                            path="/register"
+                            element={
+                                <>
+                                    <Home />
+                                    <Register />
+                                </>
+                            }
+                        />
+
+                        <Route
+                            path="/profile"
+                            element={<Profile />}
+                        />
+
+                        <Route
+                            path="/search"
+                            element={<SearchUsers />}
+                        />
+
+                    </Routes>
+
+                </main>
+
+            </div>
+
+        </BrowserRouter>
+    );
+}
+
+export default App;
