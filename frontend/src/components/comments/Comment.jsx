@@ -2,6 +2,7 @@ import { useState } from "react";
 import CommentForm from "./CommentForm";
 import "./Comment.css";
 import { CURRENT_USER_ID } from "../../currentUser";
+import { editComment, deleteComment } from "./commentService";
 
 function Comment({ comment, postId, onReload }) {
   const [showReplyForm, setShowReplyForm] = useState(false);
@@ -15,39 +16,22 @@ function Comment({ comment, postId, onReload }) {
 
   async function handleDelete() {
     if (!window.confirm("Delete this comment?")) return;
-
-    const res = await fetch(`http://localhost:5000/api/comments/${comment._id}`, {
-      method: "DELETE",
-      headers: { "x-user-id": CURRENT_USER_ID },
-    });
-
-    if (!res.ok) {
-      const data = await res.json();
-      alert(data.message);
-      return;
+    try {
+      await deleteComment(comment._id);
+      onReload();
+    } catch (err) {
+      alert(err.message);
     }
-
-    onReload();
   }
 
   async function handleEdit() {
-    const res = await fetch(`http://localhost:5000/api/comments/${comment._id}`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        "x-user-id": CURRENT_USER_ID,
-      },
-      body: JSON.stringify({ body: editText }),
-    });
-
-    const data = await res.json();
-    if (!res.ok) {
-      alert(data.message);
-      return;
+    try {
+      await editComment(comment._id, editText);
+      setIsEditing(false);
+      onReload();
+    } catch (err) {
+      alert(err.message);
     }
-
-    setIsEditing(false);
-    onReload();
   }
 
   return (

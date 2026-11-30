@@ -1,47 +1,114 @@
-.comment {
+.comment-section {
   text-align: left;
+  margin-top: 16px;
+  color: #d7dadc;
+}
+
+.comment {
   margin-top: 12px;
   font-size: 14px;
 }
 
 .comment-header {
   font-size: 12px;
-  color: #576f76;
+  color: #818384;
 }
 
 .comment-author {
   font-weight: 600;
-  color: #1c1c1c;
+  color: #d7dadc;
 }
 
 .comment-body {
   margin: 4px 0;
-  color: #1c1c1c;
+  line-height: 1.5;
+  white-space: pre-wrap;
 }
 
-/* The indented thread line, like on Reddit */
-.comment-replies {
-  margin-left: 12px;
-  padding-left: 16px;
-  border-left: 2px solid #edeff1;
+/* Reply / Edit / Delete */
+.comment-actions {
+  display: flex;
+  gap: 4px;
 }
 
 .comment-action {
   background: none;
   border: none;
-  padding: 2px 4px;
+  border-radius: 999px;
+  padding: 6px 10px;
   font-size: 12px;
   font-weight: 600;
-  color: #576f76;
+  color: #818384;
   cursor: pointer;
 }
 
 .comment-action:hover {
-  background: #edeff1;
-  border-radius: 4px;
+  background: #272729;
+  color: #d7dadc;
 }
 
-.comment-actions {
+/* The thread line */
+.comment-replies {
+  margin-left: 12px;
+  padding-left: 16px;
+  border-left: 2px solid #343536;
+}
+
+/* Comment box: new comment, reply and edit */
+.comment-form {
   display: flex;
-  gap: 4px;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid #343536;
+  border-radius: 20px;
+  padding: 8px 12px;
+  margin: 8px 0;
+  background: #1a1a1b;
+}
+
+.comment-form:focus-within {
+  border-color: #d7dadc;
+}
+
+.comment-form textarea {
+  border: none;
+  outline: none;
+  resize: vertical;
+  min-height: 60px;
+  font: inherit;
+  color: #d7dadc;
+  background: transparent;
+}
+
+.comment-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.comment-form-actions button {
+  border: none;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  background: #343536;
+  color: #d7dadc;
+}
+
+/* The last button (Comment / Reply / Save) is the main one: Reddit orange */
+.comment-form-actions button:last-child {
+  background: #ff4500;
+  color: #fff;
+}
+
+.comment-form-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.comment-error {
+  color: #ff585b;
+  font-size: 13px;
 }

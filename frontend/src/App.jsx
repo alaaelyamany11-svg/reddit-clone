@@ -21,6 +21,7 @@ import Login from "./pages/Login";
 import Profile from "./pages/Profile";
 import SearchUsers from "./pages/SearchUsers";
 import { useState } from "react";
+import PostPage from "./pages/PostPage";
 
 import "./App.css";
 
@@ -530,9 +531,9 @@ const filteredPosts = selectedCommunity === "all"
                                 ▼
                             </button>
 
-                            <span>
-                                💬 {post.comments} Comments
-                            </span>
+                            <Link to={`/post/${post.id}`} state={{ post }}>
+                               💬 {post.comments} Comments
+                            </Link>
 
                         </div>
 
@@ -617,6 +618,10 @@ function App() {
                         <Route
                             path="/search"
                             element={<SearchUsers />}
+                        />
+                        <Route
+                            path="/post/:postId"
+                            element={<PostPage />}
                         />
 
                     </Routes>
