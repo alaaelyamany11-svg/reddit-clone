@@ -1,637 +1,444 @@
+
 import {
-    BrowserRouter,
-    Routes,
-    Route,
-    Link
+  BrowserRouter, Routes, Route, Link, useNavigate
 } from "react-router-dom";
-
+import { useState } from "react";
 import { FaReddit } from "react-icons/fa";
-
 import {
-    FiSearch,
-    FiHome,
-    FiTrendingUp,
-    FiUser,
-    FiLogOut,
-    FiPlus
+  FiSearch, FiHome, FiTrendingUp, FiUser, FiLogOut, FiPlus
 } from "react-icons/fi";
 
 import Register from "./pages/Register";
 import Login from "./pages/Login";
 import Profile from "./pages/Profile";
 import SearchUsers from "./pages/SearchUsers";
-import { useState } from "react";
 import PostPage from "./pages/PostPage";
+
+import CreateCommunity, {
+  initialCommunities, CommunitySearch, CommunityPage
+} from "./communities/communities";
 
 import "./App.css";
 
+// Navbar
 function Navbar() {
-    const token =
-        sessionStorage.getItem("token") === "demo-token";
+  const token = sessionStorage.getItem("token") === "demo-token";
 
-    function logout() {
-        sessionStorage.removeItem("token");
-        sessionStorage.removeItem("demoUser");
-        window.location.href = "/";
-    }
+  function logout() {
+    sessionStorage.removeItem("token");
+    sessionStorage.removeItem("demoUser");
+    window.location.href = "/";
+  }
 
-    return (
-        <header className="reddit-navbar">
+  return (
+    <header className="reddit-navbar">
+      <Link to="/" className="reddit-logo">
+        <FaReddit size={38} />
+        <span>reddit</span>
+      </Link>
 
-            <Link to="/" className="reddit-logo">
-                <FaReddit size={38} />
-                <span>reddit</span>
-            </Link>
+      <Link to="/search" className="reddit-search">
+        <FiSearch size={22} />
+        <span>Search Reddit</span>
+      </Link>
 
-            <Link to="/search" className="reddit-search">
-                <FiSearch size={22} />
-                <span>Search Reddit</span>
-            </Link>
+      <div className="navbar-actions">
+        {token ? <>
+          <Link to="/profile" className="nav-button">
+            <FiUser size={20} /> Profile
+          </Link>
 
-            <div className="navbar-actions">
-
-                {token ? (
-                    <>
-                        <Link
-                            to="/profile"
-                            className="nav-button"
-                        >
-                            <FiUser size={20} />
-                            Profile
-                        </Link>
-
-                        <button
-                            className="nav-button"
-                            onClick={logout}
-                        >
-                            <FiLogOut size={20} />
-                            Log Out
-                        </button>
-                    </>
-                ) : (
-                    <>
-                        <Link
-                            to="/register"
-                            className="signup-button"
-                        >
-                            Sign Up
-                        </Link>
-
-                        <Link
-                            to="/login"
-                            className="login-button"
-                        >
-                            Log In
-                        </Link>
-                    </>
-                )}
-
-            </div>
-
-        </header>
-    );
+          <button className="nav-button" onClick={logout}>
+            <FiLogOut size={20} /> Log Out
+          </button>
+        </> : <>
+          <Link to="/register" className="signup-button">Sign Up</Link>
+          <Link to="/login" className="login-button">Log In</Link>
+        </>}
+      </div>
+    </header>
+  );
 }
 
-function Sidebar() {
-    return (
-        <aside className="reddit-sidebar">
+// Member 2 - Sidebar
+function Sidebar({ communities, onCreate }) {
+  const [showCreate, setShowCreate] = useState(false);
+  const navigate = useNavigate();
 
-            <Link to="/">
-                <FiHome size={22} />
-                Home
-            </Link>
+  return (
+    <aside className="reddit-sidebar">
+      <Link to="/"><FiHome size={22} /> Home</Link>
 
-            <div className="sidebar-item">
-                <FiTrendingUp size={22} />
-                Popular
-            </div>
+      <div className="sidebar-item">
+        <FiTrendingUp size={22} /> Popular
+      </div>
 
-            <Link to="/search">
-                <FiSearch size={22} />
-                Explore
-            </Link>
+      <Link to="/communities">
+        <FiSearch size={22} /> Explore
+      </Link>
 
-            <hr />
+      <hr />
+      <p className="sidebar-title">COMMUNITIES</p>
 
-            <p className="sidebar-title">
-                COMMUNITIES
-            </p>
+      <div className="sidebar-item"
+        style={{ cursor: "pointer" }}
+        onClick={() => setShowCreate(true)}>
+        <FiPlus size={22} /> Create a community
+      </div>
 
-            <div className="sidebar-item">
-                <FiPlus size={22} />
-                Create a community
-            </div>
+      {communities.filter(c => c.joined).map(c => (
+        <Link key={c.name} to={`/r/${c.name}`}>
+          <FaReddit size={22} color="#ff4500" />
+          r/{c.name}
+        </Link>
+      ))}
 
-            <hr />
+      {showCreate && (
+        <CreateCommunity
+          communities={communities}
+          onClose={() => setShowCreate(false)}
+          onCreate={c => {
+            onCreate(c);
+            navigate(`/r/${c.name}`);
+          }}
+        />
+      )}
 
-            <p className="sidebar-title">
-                RESOURCES
-            </p>
+      <hr />
+      <p className="sidebar-title">RESOURCES</p>
 
-            <div className="sidebar-item">
-                <FaReddit size={22} />
-                About Reddit
-            </div>
-
-        </aside>
-    );
+      <div className="sidebar-item">
+        <FaReddit size={22} /> About Reddit
+      </div>
+    </aside>
+  );
 }
 
+// Member 3 - Home Feed
+function Home({
+  posts, setPosts, postVotes, setPostVotes,
+  communityName = null, createOnly = false
+}) {
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [editingPostId, setEditingPostId] = useState(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editContent, setEditContent] = useState("");
+  const [sortBy, setSortBy] = useState("new");
+  const [selectedCommunity, setSelectedCommunity] = useState("all");
+  const [currentPage, setCurrentPage] = useState(1);
 
-function Home() {
-    // Edit states
-    const [editingPostId, setEditingPostId] = useState(null);
-    const [editTitle, setEditTitle] = useState("");
-    const [editContent, setEditContent] = useState("");
+  const postsPerPage = 2;
+  const getPostVote = id => postVotes.find(p => p.id === id);
 
-    // Posts state
-    const [posts, setPosts] = useState([
-        {
-            id: 1,
-            community: "r/programming",
-            author: "Sara",
-            title: "What are you learning today?",
-            content: "I'm currently learning React and building my first project!",
-            votes: 120,
-            comments: 25
-        },
-        {
-            id: 2,
-            community: "r/technology",
-            author: "Omar",
-            title: "The future of Artificial Intelligence",
-            content: "AI is changing the way we work and learn.",
-            votes: 85,
-            comments: 14
-        },
-        {
-            id: 3,
-            community: "r/gaming",
-            author: "Ali",
-            title: "What is your favorite game?",
-            content: "Share your favorite games and recommendations!",
-            votes: 200,
-            comments: 40
-        }
+  const filteredPosts = selectedCommunity === "all"
+    ? posts
+    : posts.filter(p => p.community === selectedCommunity);
+
+  const sortedPosts = [...filteredPosts].sort((a, b) =>
+    sortBy === "top"
+      ? (getPostVote(b.id)?.votes ?? b.votes) -
+        (getPostVote(a.id)?.votes ?? a.votes)
+      : 0
+  );
+
+  const totalPages = Math.max(1, Math.ceil(sortedPosts.length / postsPerPage));
+  const page = Math.min(currentPage, totalPages);
+  const currentPosts = sortedPosts.slice(
+    (page - 1) * postsPerPage, page * postsPerPage
+  );
+
+  function handleVote(id, type) {
+    setPostVotes(prev => prev.map(p => {
+      if (p.id !== id) return p;
+      const newVote = p.userVote === type ? 0 : type;
+
+      return {
+        ...p,
+        votes: p.votes + newVote - p.userVote,
+        userVote: newVote
+      };
+    }));
+  }
+
+  function handleCreatePost(e) {
+    e.preventDefault();
+    if (!title.trim() || !content.trim()) return;
+
+    const post = {
+      id: Date.now(),
+      community: `r/${communityName || "programming"}`,
+      author: "You",
+      title,
+      content,
+      votes: 0,
+      comments: 0
+    };
+
+    setPosts(prev => [post, ...prev]);
+    setPostVotes(prev => [
+      ...prev, { id: post.id, votes: 0, userVote: 0 }
     ]);
 
-    // Create post states
-    const [title, setTitle] = useState("");
-    const [content, setContent] = useState("");
+    setTitle("");
+    setContent("");
+    setCurrentPage(1);
+  }
 
-    // Sorting state
-    const [sortBy, setSortBy] = useState("new");
-    const [selectedCommunity, setSelectedCommunity] = useState("all");
+  function handleEditPost(post) {
+    setEditingPostId(post.id);
+    setEditTitle(post.title);
+    setEditContent(post.content);
+  }
 
-    // Pagination state
-    const [currentPage, setCurrentPage] = useState(1);
-    const postsPerPage = 2;
+  function handleSaveEdit(id) {
+    if (!editTitle.trim() || !editContent.trim()) return;
 
-    // Voting state
-    const [postVotes, setPostVotes] = useState(
-        posts.map((post) => ({
-            id: post.id,
-            votes: post.votes,
-            userVote: 0
-        }))
-    );
+    setPosts(prev => prev.map(p =>
+      p.id === id
+        ? { ...p, title: editTitle, content: editContent }
+        : p
+    ));
 
-    // Get votes of a specific post
-    const getPostVote = (postId) => {
-        return postVotes.find((post) => post.id === postId);
-    };
-const filteredPosts = selectedCommunity === "all"
-    ? posts
-    : posts.filter(
-        (post) => post.community === selectedCommunity
-    );
-    // Sort posts
-    const sortedPosts = [...filteredPosts].sort((a, b) => {
-        if (sortBy === "top") {
-            const votesA = getPostVote(a.id)?.votes ?? a.votes;
-            const votesB = getPostVote(b.id)?.votes ?? b.votes;
+    setEditingPostId(null);
+    setEditTitle("");
+    setEditContent("");
+  }
 
-            return votesB - votesA;
-        }
+  function handleDeletePost(id) {
+    setPosts(prev => prev.filter(p => p.id !== id));
+    setPostVotes(prev => prev.filter(p => p.id !== id));
+    setCurrentPage(1);
+  }
 
-        return 0;
-    });
+  // Shared Create Post form
+  const createForm = (
+    <form className="create-post-form" onSubmit={handleCreatePost}>
+      <h3>Create a Post</h3>
 
-    // Pagination calculations
-    const totalPages = Math.max(
-        1,
-        Math.ceil(sortedPosts.length / postsPerPage)
-    );
+      <input placeholder="Post title..." value={title}
+        onChange={e => setTitle(e.target.value)} />
 
-    const startIndex = (currentPage - 1) * postsPerPage;
+      <textarea placeholder="What do you want to share?"
+        value={content}
+        onChange={e => setContent(e.target.value)} />
 
-    const currentPosts = sortedPosts.slice(
-        startIndex,
-        startIndex + postsPerPage
-    );
+      <button type="submit">Create Post</button>
+    </form>
+  );
 
-    // Voting function
-    const handleVote = (postId, voteType) => {
-        setPostVotes((currentVotes) =>
-            currentVotes.map((post) => {
-                if (post.id === postId) {
-                    let newVote = post.votes;
-                    let newUserVote = voteType;
+  if (createOnly) return createForm;
 
-                    if (post.userVote === voteType) {
-                        newVote -= voteType;
-                        newUserVote = 0;
-                    } else {
-                        newVote += voteType - post.userVote;
-                    }
+  return (
+    <div className="reddit-home">
+      <h2>Home Feed</h2>
 
-                    return {
-                        ...post,
-                        votes: newVote,
-                        userVote: newUserVote
-                    };
-                }
-
-                return post;
-            })
-        );
-    };
-
-    // Create post function
-    const handleCreatePost = (e) => {
-        e.preventDefault();
-
-        if (title.trim() === "" || content.trim() === "") {
-            return;
-        }
-
-        const newPost = {
-            id: Date.now(),
-            community: "r/programming",
-            author: "You",
-            title: title,
-            content: content,
-            votes: 0,
-            comments: 0
-        };
-
-        setPosts((currentPosts) => [newPost, ...currentPosts]);
-
-        setPostVotes((currentVotes) => [
-            ...currentVotes,
-            {
-                id: newPost.id,
-                votes: 0,
-                userVote: 0
-            }
-        ]);
-
-        setTitle("");
-        setContent("");
-        setCurrentPage(1);
-    };
-
-    // Edit post function
-    const handleEditPost = (post) => {
-        setEditingPostId(post.id);
-        setEditTitle(post.title);
-        setEditContent(post.content);
-    };
-
-    // Save edited post
-    const handleSaveEdit = (postId) => {
-        if (editTitle.trim() === "" || editContent.trim() === "") {
-            return;
-        }
-
-        setPosts((currentPosts) =>
-            currentPosts.map((post) =>
-                post.id === postId
-                    ? {
-                        ...post,
-                        title: editTitle,
-                        content: editContent
-                    }
-                    : post
-            )
-        );
-
-        setEditingPostId(null);
-        setEditTitle("");
-        setEditContent("");
-    };
-
-    // Delete post function
-    const handleDeletePost = (postId) => {
-        setPosts((currentPosts) =>
-            currentPosts.filter((post) => post.id !== postId)
-        );
-
-        setPostVotes((currentVotes) =>
-            currentVotes.filter((post) => post.id !== postId)
-        );
-
-        setCurrentPage(1);
-    };
-
-    return (
-        <div className="reddit-home">
-
-            <h2>Home Feed</h2>
-<div className="community-filters">
-
-    <button
-        onClick={() => {
-            setSelectedCommunity("all");
+      <div className="community-filters">
+        {["all", "r/programming", "r/technology", "r/gaming"].map(c => (
+          <button key={c} onClick={() => {
+            setSelectedCommunity(c);
             setCurrentPage(1);
-        }}
-    >
-        All Posts
-    </button>
+          }}>
+            {c === "all" ? "All Posts" : c}
+          </button>
+        ))}
+      </div>
 
-    <button
-        onClick={() => {
-            setSelectedCommunity("r/programming");
-            setCurrentPage(1);
-        }}
-    >
-        r/programming
-    </button>
+      <div className="feed-sorting">
+        {["new", "top"].map(sort => (
+          <button key={sort}
+            className={`sort-button ${sortBy === sort ? "active" : ""}`}
+            onClick={() => {
+              setSortBy(sort);
+              setCurrentPage(1);
+            }}>
+            {sort === "new" ? "New" : "Top"}
+          </button>
+        ))}
+      </div>
 
-    <button
-        onClick={() => {
-            setSelectedCommunity("r/technology");
-            setCurrentPage(1);
-        }}
-    >
-        r/technology
-    </button>
+      {createForm}
 
-    <button
-        onClick={() => {
-            setSelectedCommunity("r/gaming");
-            setCurrentPage(1);
-        }}
-    >
-        r/gaming
-    </button>
+      <div className="posts-container">
+        {currentPosts.map(post => (
+          <div className="post-card" key={post.id}>
+            <p>{post.community} · Posted by {post.author}</p>
 
-</div>
-            {/* Sorting */}
-            <div className="feed-sorting">
+            {editingPostId === post.id ? (
+              <div className="edit-post-form">
+                <input value={editTitle}
+                  onChange={e => setEditTitle(e.target.value)} />
 
-                <button
-                    className={sortBy === "new" ? "sort-button active" : "sort-button"}
-                    onClick={() => {
-                        setSortBy("new");
-                        setCurrentPage(1);
-                    }}
-                >
-                    New
+                <textarea value={editContent}
+                  onChange={e => setEditContent(e.target.value)} />
+
+                <button onClick={() => handleSaveEdit(post.id)}>
+                  Save
                 </button>
 
-                <button
-                    className={sortBy === "top" ? "sort-button active" : "sort-button"}
-                    onClick={() => {
-                        setSortBy("top");
-                        setCurrentPage(1);
-                    }}
-                >
-                    Top
+                <button onClick={() => setEditingPostId(null)}>
+                  Cancel
                 </button>
+              </div>
+            ) : <>
+              <h3>{post.title}</h3>
+              <p>{post.content}</p>
+            </>}
 
+            {post.author === "You" && editingPostId !== post.id && (
+              <div className="post-management">
+                <button onClick={() => handleEditPost(post)}>Edit</button>
+                <button onClick={() => handleDeletePost(post.id)}>Delete</button>
+              </div>
+            )}
+
+            <div className="post-actions">
+              <button
+                className={`vote-button ${getPostVote(post.id)?.userVote === 1 ? "active" : ""}`}
+                onClick={() => handleVote(post.id, 1)}>▲</button>
+
+              <span>{getPostVote(post.id)?.votes}</span>
+
+              <button
+                className={`vote-button ${getPostVote(post.id)?.userVote === -1 ? "active" : ""}`}
+                onClick={() => handleVote(post.id, -1)}>▼</button>
+
+              <Link to={`/post/${post.id}`} state={{ post }}>
+                💬 {post.comments} Comments
+              </Link>
             </div>
+          </div>
+        ))}
+      </div>
 
-            {/* Create Post */}
-            <form className="create-post-form" onSubmit={handleCreatePost}>
+      <div className="pagination">
+        <button disabled={page === 1}
+          onClick={() => setCurrentPage(page - 1)}>
+          Previous
+        </button>
 
-                <h3>Create a Post</h3>
+        <span>Page {page} of {totalPages}</span>
 
-                <input
-                    type="text"
-                    placeholder="Post title..."
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                />
-
-                <textarea
-                    placeholder="What do you want to share?"
-                    value={content}
-                    onChange={(e) => setContent(e.target.value)}
-                />
-
-                <button type="submit">
-                    Create Post
-                </button>
-
-            </form>
-
-            {/* Posts Feed */}
-            <div className="posts-container">
-
-                {currentPosts.map((post) => (
-
-                    <div className="post-card" key={post.id}>
-
-                        <p>
-                            {post.community} · Posted by {post.author}
-                        </p>
-
-                        {/* Edit Form or Post Content */}
-                        {editingPostId === post.id ? (
-
-                            <div className="edit-post-form">
-
-                                <input
-                                    value={editTitle}
-                                    onChange={(e) => setEditTitle(e.target.value)}
-                                />
-
-                                <textarea
-                                    value={editContent}
-                                    onChange={(e) => setEditContent(e.target.value)}
-                                />
-
-                                <button
-                                    type="button"
-                                    onClick={() => handleSaveEdit(post.id)}
-                                >
-                                    Save
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setEditingPostId(null);
-                                        setEditTitle("");
-                                        setEditContent("");
-                                    }}
-                                >
-                                    Cancel
-                                </button>
-
-                            </div>
-
-                        ) : (
-
-                            <>
-                                <h3>{post.title}</h3>
-                                <p>{post.content}</p>
-                            </>
-
-                        )}
-
-                        {/* Edit and Delete */}
-                        {post.author === "You" && editingPostId !== post.id && (
-
-                            <div className="post-management">
-
-                                <button
-                                    type="button"
-                                    onClick={() => handleEditPost(post)}
-                                >
-                                    Edit
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => handleDeletePost(post.id)}
-                                >
-                                    Delete
-                                </button>
-
-                            </div>
-
-                        )}
-
-                        {/* Voting */}
-                        <div className="post-actions">
-
-                            <button
-                                type="button"
-                                className={getPostVote(post.id)?.userVote === 1
-                                    ? "vote-button active"
-                                    : "vote-button"}
-                                onClick={() => handleVote(post.id, 1)}
-                            >
-                                ▲
-                            </button>
-
-                            <span>
-                                {getPostVote(post.id)?.votes}
-                            </span>
-
-                            <button
-                                type="button"
-                                className={getPostVote(post.id)?.userVote === -1
-                                    ? "vote-button active"
-                                    : "vote-button"}
-                                onClick={() => handleVote(post.id, -1)}
-                            >
-                                ▼
-                            </button>
-
-                            <Link to={`/post/${post.id}`} state={{ post }}>
-                               💬 {post.comments} Comments
-                            </Link>
-
-                        </div>
-
-                    </div>
-
-                ))}
-
-            </div>
-
-            {/* Pagination */}
-            <div className="pagination">
-
-                <button
-                    onClick={() => setCurrentPage(currentPage - 1)}
-                    disabled={currentPage === 1}
-                >
-                    Previous
-                </button>
-
-                <span>
-                    Page {currentPage} of {totalPages}
-                </span>
-
-                <button
-                    onClick={() => setCurrentPage(currentPage + 1)}
-                    disabled={currentPage >= totalPages}
-                >
-                    Next
-                </button>
-
-            </div>
-
-        </div>
-    );
+        <button disabled={page >= totalPages}
+          onClick={() => setCurrentPage(page + 1)}>
+          Next
+        </button>
+      </div>
+    </div>
+  );
 }
 
-
+// Main App
 function App() {
-    return (
-        <BrowserRouter>
+  const [communities, setCommunities] = useState(initialCommunities);
 
-            <Navbar />
+  const [posts, setPosts] = useState([
+    {
+      id: 1, community: "r/programming", author: "Sara",
+      title: "What are you learning today?",
+      content: "I'm currently learning React and building my first project!",
+      votes: 120, comments: 25
+    },
+    {
+      id: 2, community: "r/technology", author: "Omar",
+      title: "The future of Artificial Intelligence",
+      content: "AI is changing the way we work and learn.",
+      votes: 85, comments: 14
+    },
+    {
+      id: 3, community: "r/gaming", author: "Ali",
+      title: "What is your favorite game?",
+      content: "Share your favorite games and recommendations!",
+      votes: 200, comments: 40
+    }
+  ]);
 
-            <div className="reddit-layout">
+  const [postVotes, setPostVotes] = useState(
+    posts.map(p => ({ id: p.id, votes: p.votes, userVote: 0 }))
+  );
 
-                <Sidebar />
+  // Member 2 - Create Community
+  function createCommunity(c) {
+    setCommunities(prev => [...prev, c]);
+  }
 
-                <main className="reddit-content">
+  // Member 2 - Join / Leave
+  function toggleJoin(name) {
+    setCommunities(prev => prev.map(c =>
+      c.name === name && !c.moderator && c.type !== "Private"
+        ? {
+            ...c,
+            joined: !c.joined,
+            members: c.members + (c.joined ? -1 : 1)
+          }
+        : c
+    ));
+  }
 
-                    <Routes>
+  // Member 2 - Moderator Remove Post
+  function removePost(id) {
+    const post = posts.find(p => p.id === id);
 
-                        <Route
-                            path="/"
-                            element={<Home />}
-                        />
+    if (!communities.some(c =>
+      c.moderator && `r/${c.name}` === post?.community
+    )) return;
 
-                        <Route
-                            path="/login"
-                            element={
-                                <>
-                                    <Home />
-                                    <Login />
-                                </>
-                            }
-                        />
+    setPosts(prev => prev.filter(p => p.id !== id));
+    setPostVotes(prev => prev.filter(p => p.id !== id));
+  }
 
-                        <Route
-                            path="/register"
-                            element={
-                                <>
-                                    <Home />
-                                    <Register />
-                                </>
-                            }
-                        />
+  const homeProps = { posts, setPosts, postVotes, setPostVotes };
 
-                        <Route
-                            path="/profile"
-                            element={<Profile />}
-                        />
+  return (
+    <BrowserRouter>
+      <Navbar />
 
-                        <Route
-                            path="/search"
-                            element={<SearchUsers />}
-                        />
-                        <Route
-                            path="/post/:postId"
-                            element={<PostPage />}
-                        />
+      <div className="reddit-layout">
+        <Sidebar communities={communities} onCreate={createCommunity} />
 
-                    </Routes>
+        <main className="reddit-content">
+          <Routes>
+            <Route path="/" element={<Home {...homeProps} />} />
 
-                </main>
+            <Route path="/login" element={
+              <><Home {...homeProps} /><Login /></>
+            } />
 
-            </div>
+            <Route path="/register" element={
+              <><Home {...homeProps} /><Register /></>
+            } />
 
-        </BrowserRouter>
-    );
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/search" element={<SearchUsers />} />
+            <Route path="/post/:postId" element={<PostPage />} />
+
+            <Route path="/communities" element={
+              <CommunitySearch
+                communities={communities}
+                onJoin={toggleJoin}
+              />
+            } />
+
+            <Route path="/r/:name" element={
+              <CommunityPage
+                communities={communities}
+                onJoin={toggleJoin}
+                posts={posts}
+                onRemovePost={removePost}
+                renderCreatePost={name => (
+                  <Home {...homeProps}
+                    key={name}
+                    communityName={name}
+                    createOnly
+                  />
+                )}
+              />
+            } />
+          </Routes>
+        </main>
+      </div>
+    </BrowserRouter>
+  );
 }
 
 export default App;
