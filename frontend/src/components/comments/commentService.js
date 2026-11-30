@@ -117,3 +117,14 @@ export async function deleteComment(id) {
   }
   return { softDeleted: hasReplies };
 }
+
+export async function removeCommentByModerator(id, postId) {
+  const comment = findComment(id);
+
+  if (comment.post !== String(postId)) {
+    throw new Error("Comment not found");
+  }
+
+  comment.isDeleted = true;
+  comment.body = "[removed by moderator]";
+}
