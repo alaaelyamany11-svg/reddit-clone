@@ -31,8 +31,8 @@ import CreateCommunity, {
 import "./App.css";
 
 function Navbar() {
-    const token =
-        sessionStorage.getItem("token") === "demo-token";
+   const token = sessionStorage.getItem("token");
+const isLoggedIn = !!token && token !== "demo-token";
 
     function logout() {
         sessionStorage.removeItem("token");
@@ -55,7 +55,7 @@ function Navbar() {
 
             <div className="navbar-actions">
 
-                {token ? (
+                {isLoggedIn ? (
                     <>
                         <Link
                             to="/profile"

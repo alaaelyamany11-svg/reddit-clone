@@ -1,33 +1,65 @@
+
 import { useState } from "react";
 import { FiSearch } from "react-icons/fi";
-import { FaRedditAlien } from "react-icons/fa";
-import { mockUsers } from "../mockData";
+import UserCard from "../components/UserCard";
 import "./SearchUsers.css";
 
 function SearchUsers() {
     const [username, setUsername] = useState("");
     const [users, setUsers] = useState([]);
     const [message, setMessage] = useState("");
+    const [loading, setLoading] = useState(false);
 
-    function searchUsers(e) {
+    async function searchUsers(e) {
         e.preventDefault();
 
-        const searchValue = username.trim().toLowerCase();
+        const searchValue = username.trim();
+        const token = sessionStorage.getItem("token");
 
-        if (!searchValue) {
+        if (!searchValue) return;
+
+        if (!token || token === "demo-token") {
+            setMessage("Please log in first");
             return;
         }
 
-        const results = mockUsers.filter((user) =>
-            user.username.toLowerCase().includes(searchValue)
-        );
+        setLoading(true);
+        setMessage("");
+        setUsers([]);
 
-        setUsers(results);
+        try {
+            const response = await fetch(
+                `http://localhost:5000/api/auth/search?username=${encodeURIComponent(searchValue)}`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                }
+            );
 
-        if (results.length === 0) {
-            setMessage("No users found");
-        } else {
-            setMessage("");
+            const data = await response.json();
+
+            if (response.status === 401) {
+                sessionStorage.removeItem("token");
+                window.location.href = "/login";
+                return;
+            }
+
+            if (!response.ok) {
+                setMessage(data.message);
+                return;
+            }
+
+            setUsers(data);
+
+            if (data.length === 0) {
+                setMessage("No users found");
+            }
+
+        } catch {
+            setMessage("Unable to connect to the server");
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -40,7 +72,6 @@ function SearchUsers() {
                 className="search-form"
                 onSubmit={searchUsers}
             >
-
                 <div className="search-input">
 
                     <FiSearch size={22} />
@@ -49,9 +80,7 @@ function SearchUsers() {
                         type="text"
                         placeholder="Search by username"
                         value={username}
-                        onChange={(e) =>
-                            setUsername(e.target.value)
-                        }
+                        onChange={e => setUsername(e.target.value)}
                         required
                     />
 
@@ -59,9 +88,9 @@ function SearchUsers() {
 
                 <button
                     type="submit"
-                    disabled={!username.trim()}
+                    disabled={!username.trim() || loading}
                 >
-                    Search
+                    {loading ? "Searching..." : "Search"}
                 </button>
 
             </form>
@@ -76,27 +105,11 @@ function SearchUsers() {
 
             <div className="search-results">
 
-                {users.map((user) => (
-                    <div
-                        className="search-user-card"
+                {users.map(user => (
+                    <UserCard
                         key={user._id}
-                    >
-
-                        <div className="search-avatar">
-                            <FaRedditAlien size={28} />
-                        </div>
-
-                        <div className="search-user-info">
-
-                            <h3>u/{user.username}</h3>
-
-                            <p>
-                                {user.bio || "No bio available"}
-                            </p>
-
-                        </div>
-
-                    </div>
+                        user={user}
+                    />
                 ))}
 
             </div>
