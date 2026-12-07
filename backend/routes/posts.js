@@ -4,20 +4,27 @@ const mongoose = require("mongoose");
 
 const Post = require("../models/Post");
 const Community = require("../models/Community");
-
+const authMiddleware = require("../middleware/authMiddleware");
 const router = express.Router();
 const Vote = require("../models/Vote");
 
-// TEMPORARY: Replace with authentication middleware later.
+
 
 // 1. CREATE POST
-router.post("/", async (req, res) => {
+router.post("/", authMiddleware, async (req, res) => {
     try {
-        const { title, content, authorId, communityId } = req.body;
+        const { title, content, communityId } = req.body;
+        const authorId = req.user.id;
 
-        if (!title || !content || !authorId || !communityId) {
+        if (
+            typeof title !== "string" ||
+            typeof content !== "string" ||
+            !title.trim() ||
+            !content.trim() ||
+            !communityId
+        ) {
             return res.status(400).json({
-                message: "All fields are required"
+                message: "Title, content and communityId are required"
             });
         }
 
@@ -39,8 +46,8 @@ router.post("/", async (req, res) => {
         }
 
         const post = await Post.create({
-            title,
-            content,
+            title: title.trim(),
+            content: content.trim(),
             author: authorId,
             community: communityId
         });
@@ -71,16 +78,17 @@ router.get("/", async (req, res) => {
 
         const filter = {};
 
-        if (req.query.community) {
-            if (!mongoose.isValidObjectId(req.query.community)) {
-                return res.status(400).json({
-                    message: "Invalid community ID"
-                });
-            }
+       const communityId = req.query.communityId || req.query.community;
 
-            filter.community = req.query.community;
-        }
+if (communityId) {
+    if (!mongoose.isValidObjectId(communityId)) {
+        return res.status(400).json({
+            message: "Invalid community ID"
+        });
+    }
 
+    filter.community = communityId;
+}
         const totalPosts = await Post.countDocuments(filter);
 
         const posts = await Post.find(filter)
@@ -131,9 +139,10 @@ router.get("/:id", async (req, res) => {
 
 
 // 4. EDIT OWN POST
-router.put("/:id", async (req, res) => {
+router.put("/:id", authMiddleware, async (req, res) => {
     try {
-        const { title, content, authorId } = req.body;
+        const { title, content } = req.body;
+        const authorId = req.user.id;
 
         if (
             !mongoose.isValidObjectId(req.params.id) ||
@@ -145,8 +154,10 @@ router.put("/:id", async (req, res) => {
         }
 
         if (
-            (title !== undefined && !title.trim()) ||
-            (content !== undefined && !content.trim())
+            (title !== undefined &&
+                (typeof title !== "string" || !title.trim())) ||
+            (content !== undefined &&
+                (typeof content !== "string" || !content.trim()))
         ) {
             return res.status(400).json({
                 message: "Title and content cannot be empty"
@@ -164,8 +175,8 @@ router.put("/:id", async (req, res) => {
             });
         }
 
-        if (title !== undefined) post.title = title;
-        if (content !== undefined) post.content = content;
+        if (title !== undefined) post.title = title.trim();
+        if (content !== undefined) post.content = content.trim();
 
         await post.save();
 
@@ -181,12 +192,15 @@ router.put("/:id", async (req, res) => {
 
 
 // 5. DELETE OWN POST
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", authMiddleware, async (req, res) => {
+    const session = await mongoose.startSession();
+
     try {
-        const { authorId } = req.body;
+        const authorId = req.user.id;
+        const postId = req.params.id;
 
         if (
-            !mongoose.isValidObjectId(req.params.id) ||
+            !mongoose.isValidObjectId(postId) ||
             !mongoose.isValidObjectId(authorId)
         ) {
             return res.status(400).json({
@@ -194,32 +208,49 @@ router.delete("/:id", async (req, res) => {
             });
         }
 
-        const post = await Post.findOneAndDelete({
-            _id: req.params.id,
-            author: authorId
+        let postNotFound = false;
+
+        await session.withTransaction(async () => {
+            const post = await Post.findOneAndDelete({
+                _id: postId,
+                author: authorId
+            }, { session });
+
+            if (!post) {
+                postNotFound = true;
+                return;
+            }
+
+            await Vote.deleteMany(
+                { post: postId },
+                { session }
+            );
         });
 
-        if (!post) {
+        if (postNotFound) {
             return res.status(404).json({
                 message: "Post not found or you are not the owner"
             });
         }
 
         res.status(200).json({
-            message: "Post deleted successfully"
+            message: "Post and associated votes deleted successfully"
         });
 
     } catch (error) {
         res.status(500).json({ message: error.message });
+    } finally {
+        await session.endSession();
     }
 });
 
 // 6. UPVOTE / DOWNVOTE / CHANGE VOTE
-router.post("/:id/vote", async (req, res) => {
+router.post("/:id/vote", authMiddleware, async (req, res) => {
     const session = await mongoose.startSession();
 
     try {
-        const { userId, voteType } = req.body;
+        const { voteType } = req.body;
+        const userId = req.user.id;
         const postId = req.params.id;
 
         if (
@@ -309,11 +340,11 @@ router.post("/:id/vote", async (req, res) => {
 
 
 // 7. REMOVE VOTE
-router.delete("/:id/vote", async (req, res) => {
+router.delete("/:id/vote", authMiddleware, async (req, res) => {
     const session = await mongoose.startSession();
 
     try {
-        const { userId } = req.body;
+        const userId = req.user.id;
         const postId = req.params.id;
 
         if (
