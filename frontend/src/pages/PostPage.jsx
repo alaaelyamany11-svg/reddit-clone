@@ -1,5 +1,6 @@
 import { Link, useLocation, useParams } from "react-router-dom";
 import CommentSection from "../components/comments/CommentSection";
+import SummarizeButton from "../components/ai/SummarizeButton";
 
 // Shows one post with its comments underneath (like Reddit's post page).
 function PostPage() {
@@ -16,6 +17,7 @@ function PostPage() {
           <p>{post.community} · Posted by {post.author}</p>
           <h3>{post.title}</h3>
           <p>{post.content}</p>
+          <SummarizeButton title={post.title} content={post.content} />
         </div>
       ) : (
         <p>Post #{postId}</p>
