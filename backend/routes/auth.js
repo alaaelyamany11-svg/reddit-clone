@@ -1,4 +1,4 @@
-
+const GOOGLE_CLIENT_ID = require("../googleConfig");
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
@@ -9,7 +9,7 @@ const authMiddleware = require("../middleware/authMiddleware");
 const router = express.Router();
 
 const googleClient = new OAuth2Client(
-    process.env.GOOGLE_CLIENT_ID
+    GOOGLE_CLIENT_ID
 );
 
 router.post("/register", async (req, res) => {
