@@ -5,9 +5,11 @@ import {
     Link,
     useNavigate
 } from "react-router-dom";
-
+import PostCard from "./components/posts/PostCard";
 import { FaReddit } from "react-icons/fa";
-
+import Pagination from "./components/posts/Pagination";
+import CreatePostForm from "./components/posts/CreatePostForm";
+import FeedSorting from "./components/posts/FeedSorting";   
 import {
     FiSearch,
     FiHome,
@@ -364,196 +366,55 @@ const filteredPosts = selectedCommunity === "all"
 
 </div>
             {/* Sorting */}
-            <div className="feed-sorting">
-
-                <button
-                    className={sortBy === "new" ? "sort-button active" : "sort-button"}
-                    onClick={() => {
-                        setSortBy("new");
-                        setCurrentPage(1);
-                    }}
-                >
-                    New
-                </button>
-
-                <button
-                    className={sortBy === "top" ? "sort-button active" : "sort-button"}
-                    onClick={() => {
-                        setSortBy("top");
-                        setCurrentPage(1);
-                    }}
-                >
-                    Top
-                </button>
-
-            </div>
+           <FeedSorting
+              sortBy={sortBy}
+              setSortBy={setSortBy}
+              setCurrentPage={setCurrentPage}
+/>
 
             </>}
 
             {/* Create Post */}
-            <form className="create-post-form" onSubmit={handleCreatePost}>
-
-                <h3>Create a Post</h3>
-
-                <input
-                    type="text"
-                    placeholder="Post title..."
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                />
-
-                <textarea
-                    placeholder="What do you want to share?"
-                    value={content}
-                    onChange={(e) => setContent(e.target.value)}
-                />
-
-                <button type="submit">
-                    Create Post
-                </button>
-
-            </form>
-
+           <CreatePostForm
+            title={title}
+            setTitle={setTitle}
+            content={content}
+            setContent={setContent}
+            onSubmit={handleCreatePost}
+            />
             {!createOnly && <>
             {/* Posts Feed */}
             <div className="posts-container">
 
                 {currentPosts.map((post) => (
-
-                    <div className="post-card" key={post.id}>
-
-                        <p>
-                            {post.community} · Posted by {post.author}
-                        </p>
-
-                        {/* Edit Form or Post Content */}
-                        {editingPostId === post.id ? (
-
-                            <div className="edit-post-form">
-
-                                <input
-                                    value={editTitle}
-                                    onChange={(e) => setEditTitle(e.target.value)}
-                                />
-
-                                <textarea
-                                    value={editContent}
-                                    onChange={(e) => setEditContent(e.target.value)}
-                                />
-
-                                <button
-                                    type="button"
-                                    onClick={() => handleSaveEdit(post.id)}
-                                >
-                                    Save
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setEditingPostId(null);
-                                        setEditTitle("");
-                                        setEditContent("");
-                                    }}
-                                >
-                                    Cancel
-                                </button>
-
-                            </div>
-
-                        ) : (
-
-                            <>
-                                <h3>{post.title}</h3>
-                                <p>{post.content}</p>
-                            </>
-
-                        )}
-
-                        {/* Edit and Delete */}
-                        {post.author === "You" && editingPostId !== post.id && (
-
-                            <div className="post-management">
-
-                                <button
-                                    type="button"
-                                    onClick={() => handleEditPost(post)}
-                                >
-                                    Edit
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => handleDeletePost(post.id)}
-                                >
-                                    Delete
-                                </button>
-
-                            </div>
-
-                        )}
-
-                        {/* Voting */}
-                        <div className="post-actions">
-
-                            <button
-                                type="button"
-                                className={getPostVote(post.id)?.userVote === 1
-                                    ? "vote-button active"
-                                    : "vote-button"}
-                                onClick={() => handleVote(post.id, 1)}
-                            >
-                                ▲
-                            </button>
-
-                            <span>
-                                {getPostVote(post.id)?.votes}
-                            </span>
-
-                            <button
-                                type="button"
-                                className={getPostVote(post.id)?.userVote === -1
-                                    ? "vote-button active"
-                                    : "vote-button"}
-                                onClick={() => handleVote(post.id, -1)}
-                            >
-                                ▼
-                            </button>
-
-                            <Link to={`/post/${post.id}`} state={{ post }}>
-                               💬 {post.comments} Comments
-                            </Link>
-
-                        </div>
-
-                    </div>
-
-                ))}
+    <PostCard
+        key={post.id}
+        post={post}
+        postVote={getPostVote(post.id)}
+        onVote={(voteType) => handleVote(post.id, voteType)}
+        editingPostId={editingPostId}
+        editTitle={editTitle}
+        setEditTitle={setEditTitle}
+        editContent={editContent}
+        setEditContent={setEditContent}
+        onEdit={handleEditPost}
+        onSaveEdit={handleSaveEdit}
+        onCancelEdit={() => {
+            setEditingPostId(null);
+            setEditTitle("");
+            setEditContent("");
+        }}
+        onDelete={handleDeletePost}
+    />
+))}
 
             </div>
 
-            {/* Pagination */}
-            <div className="pagination">
-
-                <button
-                    onClick={() => setCurrentPage(currentPage - 1)}
-                    disabled={currentPage === 1}
-                >
-                    Previous
-                </button>
-
-                <span>
-                    Page {currentPage} of {totalPages}
-                </span>
-
-                <button
-                    onClick={() => setCurrentPage(currentPage + 1)}
-                    disabled={currentPage >= totalPages}
-                >
-                    Next
-                </button>
-
-            </div>
+           <Pagination
+             currentPage={currentPage}
+             totalPages={totalPages}
+             setCurrentPage={setCurrentPage}
+/>
             </>}
 
         </div>
