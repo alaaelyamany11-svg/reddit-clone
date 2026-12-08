@@ -1,8 +1,8 @@
-
 import { useState } from "react";
 import SocialButtons from "../components/SocialButtons";
 import PasswordField from "../components/PasswordField";
 import AuthModal from "../components/AuthModal";
+import { API_URL } from "../apiConfig";
 import "./Auth.css";
 
 function Login() {
@@ -25,7 +25,7 @@ function Login() {
 
         try {
             const response = await fetch(
-                "http://localhost:5000/api/auth/login",
+                `${API_URL}/api/auth/login`,
                 {
                     method: "POST",
                     headers: {

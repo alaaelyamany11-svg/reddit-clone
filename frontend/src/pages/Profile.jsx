@@ -1,8 +1,8 @@
-
 import { useState, useEffect } from "react";
 import { FiEdit2, FiSave } from "react-icons/fi";
 import ProfileAvatar from "../components/ProfileAvatar";
 import ProfileCustomization from "../components/ProfileCustomization";
+import { API_URL } from "../apiConfig";
 import "./Profile.css";
 
 function Profile() {
@@ -24,7 +24,7 @@ function Profile() {
 
             try {
                 const response = await fetch(
-                    "http://localhost:5000/api/auth/profile",
+                    `${API_URL}/api/auth/profile`,
                     {
                         headers: {
                             Authorization: `Bearer ${token}`
@@ -100,8 +100,7 @@ function Profile() {
 
         reader.readAsDataURL(file);
     }
-
-    async function updateProfile(e) {
+        async function updateProfile(e) {
         e.preventDefault();
 
         if (!editing || loading) return;
@@ -116,7 +115,7 @@ function Profile() {
 
         try {
             const response = await fetch(
-                "http://localhost:5000/api/auth/profile",
+                `${API_URL}/api/auth/profile`,
                 {
                     method: "PUT",
                     headers: {
@@ -184,8 +183,7 @@ function Profile() {
             </div>
         );
     }
-
-    return (
+        return (
         <div className="profile-page">
             <div className="profile-card">
 

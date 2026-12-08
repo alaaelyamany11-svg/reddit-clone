@@ -1,5 +1,5 @@
-
 import { GoogleLogin } from "@react-oauth/google";
+import { API_URL } from "../apiConfig";
 
 function GoogleSignIn({ setMessage, setLoading, loading }) {
 
@@ -11,7 +11,7 @@ function GoogleSignIn({ setMessage, setLoading, loading }) {
 
         try {
             const response = await fetch(
-                "http://localhost:5000/api/auth/google",
+                `${API_URL}/api/auth/google`,
                 {
                     method: "POST",
                     headers: {

@@ -1,9 +1,9 @@
-
 import { useState } from "react";
 import SocialButtons from "../components/SocialButtons";
 import PasswordField from "../components/PasswordField";
 import AuthModal from "../components/AuthModal";
 import { FiArrowLeft } from "react-icons/fi";
+import { API_URL } from "../apiConfig";
 import "./Auth.css";
 
 function Register() {
@@ -39,7 +39,7 @@ function Register() {
 
         try {
             const response = await fetch(
-                "http://localhost:5000/api/auth/register",
+                `${API_URL}/api/auth/register`,
                 {
                     method: "POST",
                     headers: {

@@ -15,18 +15,24 @@ const communitiesRoutes = require("./routes/communityRoutes");
 const app = express();
 
 const uploadsPath = path.join(__dirname, "uploads");
+
 if (!fs.existsSync(uploadsPath)) {
     fs.mkdirSync(uploadsPath, { recursive: true });
 }
 
-// Middleware
-app.use(cors());
+const allowedOrigins = [
+    "http://localhost:5173",
+    process.env.FRONTEND_URL
+].filter(Boolean);
+
+app.use(cors({
+    origin: allowedOrigins
+}));
+
 app.use(express.json({ limit: "2mb" }));
 
-// Uploaded images and videos
 app.use("/uploads", express.static(uploadsPath));
 
-// Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/posts", postsRoutes);
 app.use("/api/communities", communitiesRoutes);

@@ -147,7 +147,7 @@ router.post("/google", async (req, res) => {
             });
         }
 
-        if (!process.env.GOOGLE_CLIENT_ID) {
+        if (!GOOGLE_CLIENT_ID) {
             return res.status(500).json({
                 message: "Google authentication is not configured"
             });
@@ -158,7 +158,7 @@ router.post("/google", async (req, res) => {
         try {
             ticket = await googleClient.verifyIdToken({
                 idToken: credential,
-                audience: process.env.GOOGLE_CLIENT_ID
+                audience: GOOGLE_CLIENT_ID
             });
         } catch {
             return res.status(401).json({
@@ -401,6 +401,32 @@ router.get("/search", authMiddleware, async (req, res) => {
             .limit(20);
 
         res.status(200).json(users);
+
+    } catch (error) {
+        res.status(500).json({
+            message: "Server error"
+        });
+    }
+});
+
+router.get("/users/:id", authMiddleware, async (req, res) => {
+    try {
+        if (!/^[a-fA-F0-9]{24}$/.test(req.params.id)) {
+            return res.status(400).json({
+                message: "Invalid user ID"
+            });
+        }
+
+        const user = await User.findById(req.params.id)
+            .select("username displayName bio avatar profileImage bannerColor");
+
+        if (!user) {
+            return res.status(404).json({
+                message: "User not found"
+            });
+        }
+
+        res.status(200).json(user);
 
     } catch (error) {
         res.status(500).json({

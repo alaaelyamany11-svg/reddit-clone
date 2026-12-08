@@ -1,7 +1,7 @@
-
 import { useState } from "react";
 import { FiSearch } from "react-icons/fi";
 import UserCard from "../components/UserCard";
+import { API_URL } from "../apiConfig";
 import "./SearchUsers.css";
 
 function SearchUsers() {
@@ -29,7 +29,7 @@ function SearchUsers() {
 
         try {
             const response = await fetch(
-                `http://localhost:5000/api/auth/search?username=${encodeURIComponent(searchValue)}`,
+                `${API_URL}/api/auth/search?username=${encodeURIComponent(searchValue)}`,
                 {
                     headers: {
                         Authorization: `Bearer ${token}`

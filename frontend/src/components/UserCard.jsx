@@ -1,9 +1,15 @@
-
 import { FaRedditAlien } from "react-icons/fa";
+import { useNavigate } from "react-router-dom";
 
 function UserCard({ user }) {
+    const navigate = useNavigate();
+
     return (
-        <div className="search-user-card">
+        <div
+            className="search-user-card"
+            onClick={() => navigate(`/user/${user._id}`)}
+            style={{ cursor: "pointer" }}
+        >
 
             <div className="search-avatar">
                 {user.profileImage ? (

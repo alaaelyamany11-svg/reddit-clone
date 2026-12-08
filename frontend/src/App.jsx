@@ -12,6 +12,7 @@ import Register from "./pages/Register";
 import Login from "./pages/Login";
 import Profile from "./pages/Profile";
 import SearchUsers from "./pages/SearchUsers";
+import PublicProfile from "./pages/PublicProfile";
 import {useState,useEffect} from "react";
 import PostPage from "./pages/PostPage";
 import CreateCommunity,{initialCommunities,CommunitySearch,CommunityPage} from "./communities/communities";
@@ -267,16 +268,17 @@ function App(){
             <div className="reddit-layout">
                 <Sidebar communities={communities} onCreate={createCommunity}/>
                 <main className="reddit-content">
-                    <Routes>
-                        <Route path="/" element={<Home {...homeProps}/>}/>
-                        <Route path="/login" element={<><Home {...homeProps}/><Login/></>}/>
-                        <Route path="/register" element={<><Home {...homeProps}/><Register/></>}/>
-                        <Route path="/profile" element={<Profile/>}/>
-                        <Route path="/search" element={<SearchUsers/>}/>
-                        <Route path="/post/:postId" element={<PostPage/>}/>
-                        <Route path="/communities" element={<CommunitySearch communities={communities} onJoin={toggleJoin}/>}/>
-                        <Route path="/r/:name" element={<CommunityPage communities={communities} onJoin={toggleJoin} posts={posts} onRemovePost={removePost} renderCreatePost={name=><Home {...homeProps} key={name} communityName={name} createOnly/>}/>}/>
-                    </Routes>
+                <Routes>
+    <Route path="/" element={<Home {...homeProps}/>}/>
+    <Route path="/login" element={<><Home {...homeProps}/><Login/></>}/>
+    <Route path="/register" element={<><Home {...homeProps}/><Register/></>}/>
+    <Route path="/profile" element={<Profile/>}/>
+    <Route path="/search" element={<SearchUsers/>}/>
+    <Route path="/user/:id" element={<PublicProfile/>}/>
+    <Route path="/post/:postId" element={<PostPage/>}/>
+    <Route path="/communities" element={<CommunitySearch communities={communities} onJoin={toggleJoin}/>}/>
+    <Route path="/r/:name" element={<CommunityPage communities={communities} onJoin={toggleJoin} posts={posts} onRemovePost={removePost} renderCreatePost={name=><Home {...homeProps} key={name} communityName={name} createOnly/>}/>}/>
+</Routes>
                 </main>
             </div>
         </BrowserRouter>
