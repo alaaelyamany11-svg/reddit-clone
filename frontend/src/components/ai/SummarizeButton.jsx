@@ -1,7 +1,7 @@
 import { useState } from "react";
 import "./SummarizeButton.css";
-
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+import { API_URL } from "../../apiConfig";
+import { getToken } from "../../currentUser";
 
 // A button that asks the backend for an AI summary of a post, then shows it.
 function SummarizeButton({ title, content }) {
@@ -13,9 +13,17 @@ function SummarizeButton({ title, content }) {
     setLoading(true);
     setError("");
     try {
+      const token = getToken();
+      if (!token) {
+        throw new Error("Please log in to use Summarize");
+      }
+
       const res = await fetch(`${API_URL}/api/ai/summarize`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({ title, content }),
       });
       const data = await res.json();

@@ -1,0 +1,1 @@
+export const GOOGLE_CLIENT_ID ="112568233146-j0o8l0f641nni48eus900o2b3099bb82.apps.googleusercontent.com";

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import CommentForm from "./CommentForm";
 import "./Comment.css";
-import { CURRENT_USER_ID } from "../../currentUser";
+import { getCurrentUserId } from "../../currentUser";
 import { editComment, deleteComment } from "./commentService";
 
 function Comment({ comment, postId, onReload }) {
@@ -10,7 +10,7 @@ function Comment({ comment, postId, onReload }) {
   const [editText, setEditText] = useState(comment.body);
   const time = new Date(comment.createdAt).toLocaleString();
 
-  const isMine = comment.author === CURRENT_USER_ID;
+  const isMine = Boolean(comment.authorId) && comment.authorId === getCurrentUserId();
   const isDeleted = comment.isDeleted;
   const wasEdited = !isDeleted && comment.updatedAt !== comment.createdAt;
 

@@ -1,16 +1,9 @@
 const mongoose = require("mongoose");
+const ObjectId = mongoose.Schema.Types.ObjectId;
 
-const membershipSchema = new mongoose.Schema({
-  user: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "User",
-    required: true
-  },
-  community: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "Community",
-    required: true
-  },
+const schema = new mongoose.Schema({
+  user: { type: ObjectId, ref: "User", required: true },
+  community: { type: ObjectId, ref: "Community", required: true },
   role: {
     type: String,
     enum: ["member", "moderator"],
@@ -18,6 +11,6 @@ const membershipSchema = new mongoose.Schema({
   }
 }, { timestamps: true });
 
-membershipSchema.index({ user: 1, community: 1 }, { unique: true });
+schema.index({ user: 1, community: 1 }, { unique: true });
 
-module.exports = mongoose.model("Membership", membershipSchema);
+module.exports = mongoose.model("Membership", schema);

@@ -1,130 +1,77 @@
-import { CURRENT_USER_ID } from "../../currentUser";
+import { API_URL } from "../../apiConfig";
+import { getToken } from "../../currentUser";
 
-// ---------- Fake database ----------
-// A flat list, exactly like the comments collection in MongoDB.
-// "post" matches the fake post ids in the Home feed (1, 2, 3).
-let comments = [
-  {
-    _id: "c1", post: "1", author: "Omar", parent: null,
-    body: "I'm learning Node.js and Express!",
-    isDeleted: false,
-    createdAt: "2026-11-29T10:00:00.000Z", updatedAt: "2026-11-29T10:00:00.000Z",
-  },
-  {
-    _id: "c2", post: "1", author: "Sara", parent: "c1",
-    body: "Nice! Express is a great place to start.",
-    isDeleted: false,
-    createdAt: "2026-11-29T11:00:00.000Z", updatedAt: "2026-11-29T11:00:00.000Z",
-  },
-  {
-    _id: "c3", post: "2", author: "Ali", parent: null,
-    body: "AI will help us more than it replaces us.",
-    isDeleted: false,
-    createdAt: "2026-11-29T12:00:00.000Z", updatedAt: "2026-11-29T12:00:00.000Z",
-  },
-];
+// Sends a request to the backend, returns the JSON,
+// or throws an error with the backend's message.
+async function request(path, options = {}, needsLogin = false) {
+  const headers = {};
 
-// ---------- Helpers ----------
-
-// Same two-pass algorithm as the backend's buildCommentTree
-function buildCommentTree(list) {
-  const byId = new Map();
-  const roots = [];
-
-  for (const c of list) {
-    byId.set(c._id, { ...c, replies: [] });
+  if (options.body) {
+    headers["Content-Type"] = "application/json";
   }
-  for (const c of byId.values()) {
-    if (c.parent && byId.has(c.parent)) {
-      byId.get(c.parent).replies.push(c);
-    } else {
-      roots.push(c);
+
+  if (needsLogin) {
+    const token = getToken();
+    if (!token) {
+      throw new Error("Please log in first");
     }
+    headers.Authorization = `Bearer ${token}`;
   }
-  return roots;
+
+  const res = await fetch(`${API_URL}/api${path}`, { ...options, headers });
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    throw new Error(data.message || "Something went wrong");
+  }
+  return data;
 }
 
-function findComment(id) {
-  const comment = comments.find((c) => c._id === id);
-  if (!comment || comment.isDeleted) {
-    throw new Error("Comment not found");
-  }
-  return comment;
+// The backend sends author as { _id, username }.
+// The components use author (a name to show) and authorId (to check "is it mine?").
+function normalize(comment) {
+  return {
+    ...comment,
+    author: comment.isDeleted ? "[deleted]" : comment.author?.username || "[deleted]",
+    authorId: comment.author?._id || null,
+    replies: (comment.replies || []).map(normalize),
+  };
 }
-
-// ---------- The "API" (same functions the real backend will have) ----------
 
 export async function getComments(postId) {
-  const list = comments
-    .filter((c) => c.post === String(postId))
-    .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
-
-  return { count: list.length, comments: buildCommentTree(list) };
+  const data = await request(`/posts/${postId}/comments`);
+  return { count: data.count, comments: data.comments.map(normalize) };
 }
 
 export async function addComment(postId, body, parentId = null) {
-  if (!body || !body.trim()) {
-    throw new Error("Comment cannot be empty");
-  }
-  if (parentId) {
-    const parent = findComment(parentId);
-    if (parent.post !== String(postId)) {
-      throw new Error("Parent comment not found on this post");
-    }
-  }
-
-  const now = new Date().toISOString();
-  const newComment = {
-    _id: "c" + Date.now(),
-    post: String(postId),
-    author: CURRENT_USER_ID,
-    parent: parentId,
-    body: body.trim(),
-    isDeleted: false,
-    createdAt: now,
-    updatedAt: now,
-  };
-  comments = [...comments, newComment];
-  return newComment;
+  return request(
+    `/posts/${postId}/comments`,
+    { method: "POST", body: JSON.stringify({ body, parentId }) },
+    true
+  );
 }
 
 export async function editComment(id, body) {
-  if (!body || !body.trim()) {
-    throw new Error("Comment cannot be empty");
-  }
-  const comment = findComment(id);
-  if (comment.author !== CURRENT_USER_ID) {
-    throw new Error("You can only edit your own comments");
-  }
-
-  comment.body = body.trim();
-  comment.updatedAt = new Date().toISOString();
-  return comment;
+  return request(
+    `/comments/${id}`,
+    { method: "PATCH", body: JSON.stringify({ body }) },
+    true
+  );
 }
 
 export async function deleteComment(id) {
-  const comment = findComment(id);
-  if (comment.author !== CURRENT_USER_ID) {
-    throw new Error("You can only delete your own comments");
-  }
-
-  const hasReplies = comments.some((c) => c.parent === id);
-  if (hasReplies) {
-    comment.isDeleted = true;   // soft delete: keep it for the replies
-    comment.body = "[deleted]";
-  } else {
-    comments = comments.filter((c) => c._id !== id);   // hard delete
-  }
-  return { softDeleted: hasReplies };
+  return request(`/comments/${id}`, { method: "DELETE" }, true);
 }
 
+// Used by Member 2's CommunityPage.
+// Their moderator route needs the community id, so we look up the post first.
 export async function removeCommentByModerator(id, postId) {
-  const comment = findComment(id);
+  const post = await request(`/posts/${postId}`);
+  const communityId = post.community?._id || post.community;
 
-  if (comment.post !== String(postId)) {
-    throw new Error("Comment not found");
-  }
-
-  comment.isDeleted = true;
-  comment.body = "[removed by moderator]";
+  return request(
+    `/communities/${communityId}/posts/${postId}/comments/${id}`,
+    { method: "DELETE" },
+    true
+  );
 }

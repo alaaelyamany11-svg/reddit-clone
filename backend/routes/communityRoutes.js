@@ -1,0 +1,39 @@
+const router = require("express").Router();
+const c = require("../controllers/communityController");
+const { requireUser, requireModerator } =
+  require("../middleware/communityAuth");
+
+const optional = (req, res, next) =>
+  req.headers.authorization ? requireUser(req, res, next) : next();
+
+const run = fn => (req, res, next) =>
+  Promise.resolve(fn(req, res, next)).catch(next);
+
+router.get("/", optional, run(c.search));
+router.get("/:name", optional, run(c.view));
+
+router.post("/", requireUser, run(c.create));
+router.post("/:id/join", requireUser, run(c.join));
+router.delete("/:id/leave", requireUser, run(c.leave));
+
+router.post("/:id/approve",
+  requireUser, requireModerator, run(c.approve));
+
+router.delete("/:id/posts/:postId",
+  requireUser, requireModerator, run(c.removePost));
+
+router.delete("/:id/posts/:postId/comments/:commentId",
+  requireUser, requireModerator, run(c.removeComment));
+
+// Error handling
+router.use((err, req, res, next) => {
+  if (err.code === 11000)
+    return res.status(409).json({ message: "Already exists" });
+
+  if (["ValidationError", "CastError"].includes(err.name))
+    return res.status(400).json({ message: "Invalid data" });
+
+  res.status(500).json({ message: "Server error" });
+});
+
+module.exports = router;

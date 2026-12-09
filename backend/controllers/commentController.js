@@ -1,6 +1,10 @@
 const mongoose = require("mongoose");
 const Comment = require("../models/Comment");
+const Post = require("../models/Post");
 const { buildCommentTree } = require("../utils/buildCommentTree");
+
+// Only send the username of the author, never email or password
+const AUTHOR_FIELDS = "username";
 
 // POST /api/posts/:postId/comments
 // body: { body: "text", parentId: "optional comment id" }
@@ -16,12 +20,18 @@ async function addComment(req, res) {
     return res.status(400).json({ message: "Comment cannot be empty" });
   }
 
-  // 2. If it's a reply, make sure the parent exists and is on the same post
+  // 2. The post must exist
+  const postExists = await Post.exists({ _id: postId });
+  if (!postExists) {
+    return res.status(404).json({ message: "Post not found" });
+  }
+
+  // 3. If it's a reply, the parent must exist, be on the same post, and not be deleted
   if (parentId) {
     if (!mongoose.isValidObjectId(parentId)) {
       return res.status(400).json({ message: "Invalid parent id" });
     }
-        const parent = await Comment.findById(parentId);
+    const parent = await Comment.findById(parentId);
     if (!parent || parent.post.toString() !== postId) {
       return res.status(404).json({ message: "Parent comment not found on this post" });
     }
@@ -30,15 +40,16 @@ async function addComment(req, res) {
     }
   }
 
-  // 3. Save it
+  // 4. Save it
   const comment = await Comment.create({
     body: body.trim(),
-    author: req.user._id,   // set by the requireAuth middleware
+    author: req.user.id,   // set by Member 1's authMiddleware (from the login token)
     post: postId,
     parent: parentId || null,
   });
 
-  // 4. Send it back
+  // 5. Send it back with the author's username
+  await comment.populate("author", AUTHOR_FIELDS);
   res.status(201).json(comment);
 }
 
@@ -51,8 +62,9 @@ async function getPostComments(req, res) {
   }
 
   const comments = await Comment.find({ post: postId })
-    .sort({ createdAt: 1 })   // oldest first
-    .lean();                  // plain JS objects, faster and easy to copy
+    .populate("author", AUTHOR_FIELDS)   // replace the author id with { _id, username }
+    .sort({ createdAt: 1 })              // oldest first
+    .lean();                             // plain JS objects, faster and easy to copy
 
   const tree = buildCommentTree(comments);
   res.json({ count: comments.length, comments: tree });
@@ -77,12 +89,13 @@ async function editComment(req, res) {
   }
 
   // Only the author can edit
-  if (comment.author.toString() !== req.user._id.toString()) {
+  if (comment.author.toString() !== req.user.id) {
     return res.status(403).json({ message: "You can only edit your own comments" });
   }
 
   comment.body = body.trim();
   await comment.save();
+  await comment.populate("author", AUTHOR_FIELDS);
 
   res.json(comment);
 }
@@ -100,8 +113,8 @@ async function deleteComment(req, res) {
     return res.status(404).json({ message: "Comment not found" });
   }
 
-  // Only the author can delete (moderators come later, with Member 2's helper)
-  if (comment.author.toString() !== req.user._id.toString()) {
+  // Only the author can delete (moderators use Member 2's community route)
+  if (comment.author.toString() !== req.user.id) {
     return res.status(403).json({ message: "You can only delete your own comments" });
   }
 
