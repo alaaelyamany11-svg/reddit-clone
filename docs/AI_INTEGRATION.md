@@ -18,6 +18,10 @@ SummarizeButton (React) → POST /api/ai/summarize { title, content }
 
 React never calls Gemini directly: the API key would be visible in the browser. The key is only used on the backend.
 
+React never calls Gemini directly: the API key would be visible in the browser. The key is only used on the backend.
+
+The route is protected by the shared auth middleware, so only logged-in users can request summaries.
+
 | File | Role |
 |---|---|
 | `backend/services/aiService.js` | Only file that talks to Gemini (timeout, error handling) |
@@ -29,7 +33,7 @@ React never calls Gemini directly: the API key would be visible in the browser. 
 
 `POST /api/ai/summarize` with `{ "title": "...", "content": "..." }` → `200 { "summary": "..." }`
 
-Errors: `400` missing title · `429` too many requests · `500` AI not configured · `502` AI failed · `504` AI took over 20 s
+Errors: `400` missing title · `401` not logged in · `429` too many requests · `500` AI not configured · `502` AI failed · `504` AI took over 20 s
 
 ## Prompt
 
