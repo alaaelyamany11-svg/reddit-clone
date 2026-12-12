@@ -6,7 +6,8 @@ const User = require("../models/User");
 // Community information
 async function details(c, user) {
   const m = user && await Membership.findOne({
-    user: user._id, community: c._id
+    user: user._id,
+    community: c._id
   });
 
   return {
@@ -43,8 +44,15 @@ exports.search = async (req, res) => {
   const q = String(req.query.search || "")
     .toLowerCase().replace(/^r\//, "");
 
+  const joined = req.user
+    ? await Membership.find({ user: req.user._id }).distinct("community")
+    : [];
+
   const communities = await Community.find({
-    type: { $ne: "Private" }
+    $or: [
+      { type: { $ne: "Private" } },
+      { _id: { $in: joined } }
+    ]
   });
 
   res.json(await Promise.all(
