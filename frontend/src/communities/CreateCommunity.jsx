@@ -15,6 +15,7 @@ export default function CreateCommunity({ communities, onCreate, onClose }) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const titles = [
     "What will your community be about?",
@@ -22,18 +23,35 @@ export default function CreateCommunity({ communities, onCreate, onClose }) {
     "Tell us about your community"
   ];
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
+
     if (step < 2) return setStep(step + 1);
 
     if (communities.some(c => c.name === name.toLowerCase()))
       return setError("Community already exists.");
 
-    onCreate({
-      name: name.toLowerCase(), description: description.trim(),
-      topic, type, members: 1, joined: true, moderator: true
-    });
-    onClose();
+    if (saving || !topic ||
+      !/^[a-zA-Z0-9_]{3,21}$/.test(name) ||
+      !description.trim()) return;
+
+    setSaving(true);
+    setError("");
+
+    try {
+      await onCreate({
+        name: name.toLowerCase(),
+        description: description.trim(),
+        topic,
+        type
+      });
+
+      onClose();
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -46,6 +64,7 @@ export default function CreateCommunity({ communities, onCreate, onClose }) {
 
         {step === 0 && <>
           <p>Choose a topic to help people discover your community.</p>
+
           <div className="topics">
             {topics.map(t => (
               <button type="button" key={t}
@@ -57,11 +76,14 @@ export default function CreateCommunity({ communities, onCreate, onClose }) {
 
         {step === 1 && <>
           <p>Decide who can view and contribute.</p>
+
           {["Public", "Restricted", "Private"].map((t, i) => (
             <label className="type-option" key={t}>
               <input type="radio" checked={type === t}
                 onChange={() => setType(t)} />
-              <div><strong>{t}</strong>
+
+              <div>
+                <strong>{t}</strong>
                 <p>{[
                   "Anyone can view and contribute.",
                   "Only approved users can contribute.",
@@ -78,11 +100,15 @@ export default function CreateCommunity({ communities, onCreate, onClose }) {
             <input placeholder="Community name"
               value={name} maxLength={21}
               onChange={e => setName(e.target.value)} />
+
             <small>{name.length}/21</small>
+
             <textarea placeholder="Description"
               value={description} maxLength={500}
               onChange={e => setDescription(e.target.value)} />
+
             <small>{description.length}/500</small>
+
             {error && <p className="cm-error">{error}</p>}
           </div>
 
@@ -96,15 +122,17 @@ export default function CreateCommunity({ communities, onCreate, onClose }) {
 
         <div className="cm-row cm-footer">
           <small>{["● ○ ○", "○ ● ○", "○ ○ ●"][step]}</small>
+
           <button type="button"
             onClick={() => step ? setStep(step - 1) : onClose()}>
             {step ? "Back" : "Cancel"}
           </button>
+
           <button className="primary" disabled={
-            step === 0 ? !topic : step === 2 &&
-            (!/^[a-zA-Z0-9_]{3,21}$/.test(name) || !description.trim())
+            saving || (step === 0 ? !topic : step === 2 &&
+            (!/^[a-zA-Z0-9_]{3,21}$/.test(name) || !description.trim()))
           }>
-            {step === 2 ? "Create Community" : "Next"}
+            {saving ? "Saving..." : step === 2 ? "Create Community" : "Next"}
           </button>
         </div>
       </form>

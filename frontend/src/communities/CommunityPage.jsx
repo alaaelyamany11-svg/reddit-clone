@@ -3,7 +3,9 @@ import { Link, useParams } from "react-router-dom";
 import { FaReddit } from "react-icons/fa";
 import { FiPlus, FiShield, FiMessageCircle } from "react-icons/fi";
 import { JoinButton } from "./communities";
-import { getComments, removeCommentByModerator } from "../components/comments/commentService";
+import {
+  getComments, removeCommentByModerator
+} from "../components/comments/commentService";
 
 function ModeratorComments({ postId }) {
   const [comments, setComments] = useState([]);
@@ -23,8 +25,10 @@ function ModeratorComments({ postId }) {
       <div className="cm-comment" key={c._id}>
         <small>u/{c.author}</small>
         <p>{c.body}</p>
+
         {!c.isDeleted && <button onClick={async () => {
           if (!confirm("Remove comment?")) return;
+
           try {
             await removeCommentByModerator(c._id, postId);
             await load();
@@ -32,6 +36,7 @@ function ModeratorComments({ postId }) {
             alert("Unable to remove comment.");
           }
         }}>Remove comment</button>}
+
         {render(c.replies || [])}
       </div>
     ));
@@ -48,7 +53,8 @@ export default function CommunityPage({
   const c = communities.find(c => c.name === name);
 
   if (!c) return <h2>Community not found.</h2>;
-  if (c.type === "Private" && !c.moderator)
+
+  if (c.type === "Private" && !c.joined)
     return <h2>This community is private.</h2>;
 
   const filtered = posts.filter(p => p.community === `r/${name}`);
@@ -67,12 +73,17 @@ export default function CommunityPage({
           <strong>Community Description</strong>
           <p>{c.description}</p>
         </div>
-        <div><strong>{c.members.toLocaleString()}</strong>
+
+        <div>
+          <strong>{c.members.toLocaleString()}</strong>
           <p>{c.members === 1 ? "Member" : "Members"}</p>
         </div>
-        <div><strong>{c.type || "Public"}</strong>
+
+        <div>
+          <strong>{c.type || "Public"}</strong>
           <p>{c.topic || "Community"}</p>
         </div>
+
         {c.moderator && <div>
           <FiShield color="#81c995" />
           <p>Moderator</p>
@@ -81,6 +92,7 @@ export default function CommunityPage({
 
       <div className="cm-row">
         <h3>Posts</h3>
+
         {canPost && <button onClick={() => setShowForm(!showForm)}>
           <FiPlus /> {showForm ? "Cancel" : "Create Post"}
         </button>}
@@ -108,6 +120,7 @@ export default function CommunityPage({
             <button onClick={() => {
               if (confirm("Remove post?")) onRemovePost(p.id);
             }}>Remove post</button>
+
             <ModeratorComments postId={p.id} />
           </>}
         </article>
