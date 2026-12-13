@@ -1,130 +1,204 @@
+
 import { useState, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { FaReddit } from "react-icons/fa";
-import { FiPlus, FiShield, FiMessageCircle } from "react-icons/fi";
-import { JoinButton } from "./communities";
 import {
-  getComments, removeCommentByModerator
+    FiPlus,
+    FiShield,
+    FiMessageCircle
+} from "react-icons/fi";
+
+import { JoinButton } from "./communities";
+
+import {
+    getComments,
+    removeCommentByModerator
 } from "../components/comments/commentService";
 
+
 function ModeratorComments({ postId }) {
-  const [comments, setComments] = useState([]);
+    const [comments, setComments] = useState([]);
 
-  async function load() {
-    try {
-      setComments((await getComments(postId)).comments || []);
-    } catch {
-      alert("Unable to load comments.");
+    async function load() {
+        try {
+            const result = await getComments(postId);
+            setComments(result.comments || []);
+        } catch {
+            alert("Unable to load comments.");
+        }
     }
-  }
 
-  useEffect(() => { load(); }, [postId]);
+    useEffect(() => {
+        load();
+    }, [postId]);
 
-  function render(list) {
-    return list.map(c => (
-      <div className="cm-comment" key={c._id}>
-        <small>u/{c.author}</small>
-        <p>{c.body}</p>
+    function render(list) {
+        return list.map(c => (
+            <div className="cm-comment" key={c._id}>
+                <small>u/{c.author}</small>
+                <p>{c.body}</p>
 
-        {!c.isDeleted && <button onClick={async () => {
-          if (!confirm("Remove comment?")) return;
+                {!c.isDeleted && (
+                    <button
+                        onClick={async () => {
+                            if (!confirm("Remove comment?")) return;
 
-          try {
-            await removeCommentByModerator(c._id, postId);
-            await load();
-          } catch {
-            alert("Unable to remove comment.");
-          }
-        }}>Remove comment</button>}
+                            try {
+                                await removeCommentByModerator(
+                                    c._id,
+                                    postId
+                                );
+                                await load();
+                            } catch {
+                                alert("Unable to remove comment.");
+                            }
+                        }}
+                    >
+                        Remove comment
+                    </button>
+                )}
 
-        {render(c.replies || [])}
-      </div>
-    ));
-  }
+                {render(c.replies || [])}
+            </div>
+        ));
+    }
 
-  return render(comments);
+    return <>{render(comments)}</>;
 }
 
+
 export default function CommunityPage({
-  communities, onJoin, posts, onRemovePost, renderCreatePost
+    communities,
+    onJoin,
+    posts,
+    onRemovePost,
+    renderCreatePost,
+    currentUserId
 }) {
-  const { name } = useParams();
-  const [showForm, setShowForm] = useState(false);
-  const c = communities.find(c => c.name === name);
+    const { name } = useParams();
+    const [showForm, setShowForm] = useState(false);
 
-  if (!c) return <h2>Community not found.</h2>;
+    const community = communities.find(c => c.name === name);
 
-  if (c.type === "Private" && !c.joined)
-    return <h2>This community is private.</h2>;
+    if (!community) {
+        return <h2>Community not found.</h2>;
+    }
 
-  const filtered = posts.filter(p => p.community === `r/${name}`);
-  const canPost = c.moderator || !c.type || c.type === "Public";
+    if (community.type === "Private" && !community.joined) {
+        return <h2>This community is private.</h2>;
+    }
 
-  return (
-    <section className="cm-page">
-      <div className="cm-row">
-        <span className="cm-avatar large">r/</span>
-        <h1>r/{c.name}</h1>
-        <JoinButton c={c} onJoin={onJoin} />
-      </div>
+    const filtered = posts.filter(
+        p => p.community === `r/${name}`
+    );
 
-      <div className="cm-info">
-        <div>
-          <strong>Community Description</strong>
-          <p>{c.description}</p>
-        </div>
+    const canPost =
+        community.moderator ||
+        !community.type ||
+        community.type === "Public";
 
-        <div>
-          <strong>{c.members.toLocaleString()}</strong>
-          <p>{c.members === 1 ? "Member" : "Members"}</p>
-        </div>
+    return (
+        <section className="cm-page">
+            <div className="cm-row">
+                <span className="cm-avatar large">r/</span>
 
-        <div>
-          <strong>{c.type || "Public"}</strong>
-          <p>{c.topic || "Community"}</p>
-        </div>
+                <h1>r/{community.name}</h1>
 
-        {c.moderator && <div>
-          <FiShield color="#81c995" />
-          <p>Moderator</p>
-        </div>}
-      </div>
+                <JoinButton
+                    c={community}
+                    onJoin={onJoin}
+                />
+            </div>
 
-      <div className="cm-row">
-        <h3>Posts</h3>
+            <div className="cm-info">
+                <div>
+                    <strong>Community Description</strong>
+                    <p>{community.description}</p>
+                </div>
 
-        {canPost && <button onClick={() => setShowForm(!showForm)}>
-          <FiPlus /> {showForm ? "Cancel" : "Create Post"}
-        </button>}
-      </div>
+                <div>
+                    <strong>
+                        {(community.members || 0).toLocaleString()}
+                    </strong>
+                    <p>
+                        {community.members === 1 ? "Member" : "Members"}
+                    </p>
+                </div>
 
-      {showForm && canPost && renderCreatePost?.(name)}
+                <div>
+                    <strong>{community.type || "Public"}</strong>
+                    <p>{community.topic || "Community"}</p>
+                </div>
 
-      {!filtered.length && <div className="cm-empty">
-        <FaReddit size={75} color="#ff4500" />
-        <h3>No posts yet</h3>
-        <p>Be the first to start a conversation.</p>
-      </div>}
+                {community.moderator && (
+                    <div>
+                        <FiShield color="#81c995" />
+                        <p>Moderator</p>
+                    </div>
+                )}
+            </div>
 
-      {filtered.map(p => (
-        <article className="cm-post" key={p.id}>
-          <small>Posted by u/{p.author}</small>
-          <h3>{p.title}</h3>
-          <p>{p.content}</p>
+            <div className="cm-row">
+                <h3>Posts</h3>
 
-          <Link to={`/post/${p.id}`} state={{ post: p }}>
-            <FiMessageCircle /> Comments
-          </Link>
+                {canPost && (
+                    <button onClick={() => setShowForm(!showForm)}>
+                        <FiPlus />
+                        {showForm ? "Cancel" : "Create Post"}
+                    </button>
+                )}
+            </div>
 
-          {c.moderator && <>
-            <button onClick={() => {
-              if (confirm("Remove post?")) onRemovePost(p.id);
-            }}>Remove post</button>
+            {showForm &&
+                canPost &&
+                renderCreatePost?.(name)}
 
-            <ModeratorComments postId={p.id} />
-          </>}
-        </article>
-      ))}
-    </section>
-  );
+            {!filtered.length && (
+                <div className="cm-empty">
+                    <FaReddit size={75} color="#ff4500" />
+                    <h3>No posts yet</h3>
+                    <p>Be the first to start a conversation.</p>
+                </div>
+            )}
+
+            {filtered.map(post => {
+                const isOwner =
+                    currentUserId &&
+                    String(post.authorId) === String(currentUserId);
+
+                return (
+                    <article className="cm-post" key={post.id}>
+                        <small>Posted by u/{post.author}</small>
+
+                        <h3>{post.title}</h3>
+                        <p>{post.content}</p>
+
+                        <Link
+                            to={`/post/${post.id}`}
+                            state={{ post }}
+                        >
+                            <FiMessageCircle />
+                            Comments
+                        </Link>
+
+                        {(isOwner || community.moderator) && (
+                            <button
+                                onClick={async () => {
+                                    if (confirm("Delete this post?")) {
+                                        await onRemovePost(post.id);
+                                    }
+                                }}
+                            >
+                                Delete post
+                            </button>
+                        )}
+
+                        {community.moderator && (
+                            <ModeratorComments postId={post.id} />
+                        )}
+                    </article>
+                );
+            })}
+        </section>
+    );
 }

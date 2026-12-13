@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 
 function CreatePostForm({
@@ -37,23 +38,47 @@ function CreatePostForm({
             return;
         }
 
-        const validFiles = selectedFiles.filter(file => {
-            const validType =
-                file.type.startsWith("image/") ||
-                file.type.startsWith("video/");
+        const allowedTypes = [
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "video/mp4",
+            "video/webm",
+            "video/quicktime"
+        ];
 
-            if (!validType) {
+        const validFiles = [];
+
+        for (const file of selectedFiles) {
+            if (!allowedTypes.includes(file.type)) {
                 alert(`${file.name} is not a supported image or video.`);
-                return false;
+                continue;
             }
 
-            if (file.size > 50 * 1024 * 1024) {
-                alert(`${file.name} is larger than 50MB.`);
-                return false;
+            if (file.size > 2 * 1024 * 1024) {
+                alert(`${file.name} is larger than 2 MB.`);
+                continue;
             }
 
-            return true;
-        });
+            validFiles.push(file);
+        }
+
+        const currentSize = files.reduce(
+            (total, file) => total + file.size,
+            0
+        );
+
+        const selectedSize = validFiles.reduce(
+            (total, file) => total + file.size,
+            0
+        );
+
+        if (currentSize + selectedSize > 8 * 1024 * 1024) {
+            alert("Total media size cannot exceed 8 MB.");
+            event.target.value = "";
+            return;
+        }
 
         setFiles(previous => [...previous, ...validFiles]);
         event.target.value = "";
@@ -104,7 +129,7 @@ function CreatePostForm({
                 <input
                     id="post-media"
                     type="file"
-                    accept="image/*,video/*"
+                    accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime"
                     multiple
                     onChange={handleFileChange}
                     disabled={files.length >= 5}

@@ -22,9 +22,7 @@ function PostFeed({
                     key={post.id}
                     post={post}
                     postVote={getPostVote(post.id)}
-                    onVote={(voteType) =>
-                        handleVote(post.id, voteType)
-                    }
+                    onVote={(voteType) => handleVote(post.id, voteType)}
                     editingPostId={editingPostId}
                     editTitle={editTitle}
                     setEditTitle={setEditTitle}

@@ -6,12 +6,19 @@ import EditPostForm from "./EditPostForm";
 function getCurrentUserId() {
     try {
         const token = sessionStorage.getItem("token");
+
         if (!token || token === "demo-token") return null;
 
-        const payload = token.split(".")[1];
-        const decoded = JSON.parse(
-            atob(payload.replace(/-/g, "+").replace(/_/g, "/"))
+        const encodedPayload = token.split(".")[1]
+            .replace(/-/g, "+")
+            .replace(/_/g, "/");
+
+        const paddedPayload = encodedPayload.padEnd(
+            Math.ceil(encodedPayload.length / 4) * 4,
+            "="
         );
+
+        const decoded = JSON.parse(atob(paddedPayload));
 
         return decoded.id || decoded._id || null;
     } catch {
@@ -64,8 +71,9 @@ function PostCard({
                     {post.media?.length > 0 && (
                         <div className="post-media">
                             {post.media.map((file, index) => {
-                                const mediaUrl =
-                                    `http://localhost:5000${file.url}`;
+                                const mediaUrl = file.url?.startsWith("data:")
+                                    ? file.url
+                                    : `http://localhost:5000${file.url}`;
 
                                 return (
                                     <div

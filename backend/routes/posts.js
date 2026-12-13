@@ -1,28 +1,103 @@
+
 const express = require("express");
 const mongoose = require("mongoose");
 
 const Post = require("../models/Post");
 const Community = require("../models/Community");
 const Vote = require("../models/Vote");
-const authMiddleware = require("../middleware/authMiddleware");
-const upload = require("../middleware/upload");
 const Comment = require("../models/Comment");
+const Membership = require("../models/Membership");
+const authMiddleware = require("../middleware/authMiddleware");
+
+const fs = require("fs");
+const path = require("path");
 
 const router = express.Router();
 
-// 1. CREATE POST WITH MEDIA
-router.post("/", authMiddleware, (req, res, next) => {
-    upload.array("media", 5)(req, res, (error) => {
-        if (error) {
-            return res.status(400).json({
-                message: error.message
-            });
+const MAX_MEDIA_COUNT = 5;
+const MAX_SINGLE_MEDIA_SIZE = 2 * 1024 * 1024;
+const MAX_TOTAL_MEDIA_SIZE = 8 * 1024 * 1024;
+
+const ALLOWED_MEDIA_TYPES = {
+    "image/jpeg": "image",
+    "image/png": "image",
+    "image/gif": "image",
+    "image/webp": "image",
+    "video/mp4": "video",
+    "video/webm": "video",
+    "video/quicktime": "video"
+};
+
+// Convert and validate Base64 media received from the frontend.
+function validateMedia(media) {
+    if (!Array.isArray(media)) {
+        throw new Error("Media must be an array");
+    }
+
+    if (media.length > MAX_MEDIA_COUNT) {
+        throw new Error("A post can contain a maximum of 5 media files");
+    }
+
+    let totalSize = 0;
+
+    const validatedMedia = media.map(file => {
+        if (
+            !file ||
+            typeof file.url !== "string" ||
+            typeof file.filename !== "string"
+        ) {
+            throw new Error("Invalid media data");
         }
-        next();
+
+        const match = file.url.match(
+            /^data:(image\/jpeg|image\/png|image\/gif|image\/webp|video\/mp4|video\/webm|video\/quicktime);base64,([A-Za-z0-9+/]+={0,2})$/
+        );
+
+        if (!match) {
+            throw new Error("Invalid Base64 media format or unsupported file type");
+        }
+
+        const mimeType = match[1];
+        const base64Data = match[2];
+
+        const buffer = Buffer.from(base64Data, "base64");
+
+        // Reject malformed or non-canonical Base64.
+        if (buffer.toString("base64") !== base64Data) {
+            throw new Error("Invalid Base64 data");
+        }
+
+        const fileSize = buffer.length;
+
+        if (fileSize === 0) {
+            throw new Error("Empty media files are not allowed");
+        }
+
+        if (fileSize > MAX_SINGLE_MEDIA_SIZE) {
+            throw new Error("Each media file cannot exceed 2 MB");
+        }
+
+        totalSize += fileSize;
+
+        if (totalSize > MAX_TOTAL_MEDIA_SIZE) {
+            throw new Error("Total media size cannot exceed 8 MB");
+        }
+
+        return {
+            url: file.url,
+            type: ALLOWED_MEDIA_TYPES[mimeType],
+            filename: path.basename(file.filename).slice(0, 255)
+        };
     });
-}, async (req, res) => {
+
+    return validatedMedia;
+}
+
+
+// 1. CREATE POST WITH BASE64 MEDIA
+router.post("/", authMiddleware, async (req, res) => {
     try {
-        const { title, content, communityId } = req.body || {};
+        const { title, content, communityId, media = [] } = req.body || {};
         const authorId = req.user.id;
 
         if (
@@ -54,40 +129,38 @@ router.post("/", authMiddleware, (req, res, next) => {
             });
         }
 
-        const media = (req.files || []).map(file => ({
-            url: `/uploads/${file.filename}`,
-            type: file.mimetype.startsWith("image/") ? "image" : "video",
-            filename: file.filename
-        }));
+        const validatedMedia = validateMedia(media);
 
         const post = await Post.create({
             title: title.trim(),
             content: content.trim(),
             author: authorId,
             community: communityId,
-            media
+            media: validatedMedia
         });
 
         const populatedPost = await Post.findById(post._id)
             .populate("author", "username")
             .populate("community", "name");
 
-        res.status(201).json({
+        return res.status(201).json({
             message: "Post created successfully",
             post: populatedPost
         });
 
     } catch (error) {
-        res.status(500).json({
+        return res.status(400).json({
             message: error.message
         });
     }
 });
 
+
 // 2. GET ALL POSTS
 router.get("/", async (req, res) => {
     try {
         const page = Math.max(1, parseInt(req.query.page) || 1);
+
         const limit = Math.min(
             50,
             Math.max(1, parseInt(req.query.limit) || 10)
@@ -119,19 +192,31 @@ router.get("/", async (req, res) => {
             .skip((page - 1) * limit)
             .limit(limit);
 
-                // Count the (non-deleted) comments of these posts in one query
         const counts = await Comment.aggregate([
-            { $match: { post: { $in: posts.map(p => p._id) }, isDeleted: false } },
-            { $group: { _id: "$post", count: { $sum: 1 } } }
+            {
+                $match: {
+                    post: { $in: posts.map(p => p._id) },
+                    isDeleted: false
+                }
+            },
+            {
+                $group: {
+                    _id: "$post",
+                    count: { $sum: 1 }
+                }
+            }
         ]);
-        const countByPost = new Map(counts.map(c => [String(c._id), c.count]));
+
+        const countByPost = new Map(
+            counts.map(c => [String(c._id), c.count])
+        );
 
         const postsWithCounts = posts.map(p => ({
             ...p.toObject(),
             commentCount: countByPost.get(String(p._id)) || 0
         }));
 
-        res.status(200).json({
+        return res.status(200).json({
             posts: postsWithCounts,
             currentPage: page,
             totalPages: Math.ceil(totalPosts / limit),
@@ -139,11 +224,12 @@ router.get("/", async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({
+        return res.status(500).json({
             message: error.message
         });
     }
 });
+
 
 // 3. GET ONE POST
 router.get("/:id", async (req, res) => {
@@ -164,28 +250,26 @@ router.get("/:id", async (req, res) => {
             });
         }
 
-        res.status(200).json(post);
+        return res.status(200).json(post);
 
     } catch (error) {
-        res.status(500).json({
+        return res.status(500).json({
             message: error.message
         });
     }
 });
 
-// 4. EDIT OWN POST WITH MEDIA
-router.put("/:id", authMiddleware, (req, res, next) => {
-    upload.array("media", 5)(req, res, (error) => {
-        if (error) {
-            return res.status(400).json({
-                message: error.message
-            });
-        }
-        next();
-    });
-}, async (req, res) => {
+
+// 4. EDIT OWN POST WITH BASE64 MEDIA
+router.put("/:id", authMiddleware, async (req, res) => {
     try {
-        const { title, content, removedMedia } = req.body || {};
+        const {
+            title,
+            content,
+            removedMedia = [],
+            media = []
+        } = req.body || {};
+
         const authorId = req.user.id;
         const postId = req.params.id;
 
@@ -209,6 +293,12 @@ router.put("/:id", authMiddleware, (req, res, next) => {
             });
         }
 
+        if (!Array.isArray(removedMedia)) {
+            return res.status(400).json({
+                message: "removedMedia must be an array"
+            });
+        }
+
         const post = await Post.findOne({
             _id: postId,
             author: authorId
@@ -220,41 +310,42 @@ router.put("/:id", authMiddleware, (req, res, next) => {
             });
         }
 
-        let removedIds = [];
-
-        if (removedMedia) {
-            try {
-                removedIds = JSON.parse(removedMedia);
-
-                if (!Array.isArray(removedIds)) {
-                    throw new Error("Invalid data");
-                }
-            } catch {
-                return res.status(400).json({
-                    message: "Invalid removedMedia data"
-                });
-            }
-        }
-
         const remainingMedia = post.media.filter(
-            file => !removedIds.includes(file.filename)
+            file => !removedMedia.includes(file.filename)
         );
 
-        const newMedia = (req.files || []).map(file => ({
-            url: `/uploads/${file.filename}`,
-            type: file.mimetype.startsWith("image/") ? "image" : "video",
-            filename: file.filename
-        }));
+        const newMedia = validateMedia(media);
 
-        if (remainingMedia.length + newMedia.length > 5) {
+        if (remainingMedia.length + newMedia.length > MAX_MEDIA_COUNT) {
             return res.status(400).json({
                 message: "A post can contain a maximum of 5 media files"
             });
         }
 
+        const updatedMedia = [...remainingMedia, ...newMedia];
+
+        const totalSize = updatedMedia.reduce((total, file) => {
+            const match = file.url.match(
+                /^data:[^;]+;base64,(.+)$/
+            );
+
+            if (match) {
+                return total + Buffer.from(match[1], "base64").length;
+            }
+
+            // Legacy media URLs are not Base64.
+            return total;
+        }, 0);
+
+        if (totalSize > MAX_TOTAL_MEDIA_SIZE) {
+            return res.status(400).json({
+                message: "Total media size cannot exceed 8 MB"
+            });
+        }
+
         post.title = title.trim();
         post.content = content.trim();
-        post.media = [...remainingMedia, ...newMedia];
+        post.media = updatedMedia;
 
         await post.save();
 
@@ -262,47 +353,81 @@ router.put("/:id", authMiddleware, (req, res, next) => {
             .populate("author", "username")
             .populate("community", "name");
 
-        res.status(200).json({
+        return res.status(200).json({
             message: "Post updated successfully",
             post: updatedPost
         });
 
     } catch (error) {
-        res.status(500).json({
+        return res.status(400).json({
             message: error.message
         });
     }
 });
 
-// 5. DELETE OWN POST
+
+// 5. DELETE POST (OWNER OR MODERATOR)
 router.delete("/:id", authMiddleware, async (req, res) => {
     const session = await mongoose.startSession();
 
+    let deletedPost = null;
+    let postNotFound = false;
+    let forbidden = false;
+
     try {
-        const authorId = req.user.id;
+        const userId = req.user.id;
         const postId = req.params.id;
 
         if (
             !mongoose.isValidObjectId(postId) ||
-            !mongoose.isValidObjectId(authorId)
+            !mongoose.isValidObjectId(userId)
         ) {
             return res.status(400).json({
                 message: "Invalid post or user ID"
             });
         }
 
-        let postNotFound = false;
-
         await session.withTransaction(async () => {
-            const post = await Post.findOneAndDelete({
-                _id: postId,
-                author: authorId
-            }, { session });
+            const post = await Post.findById(postId).session(session);
 
             if (!post) {
                 postNotFound = true;
                 return;
             }
+
+            const community = await Community.findById(
+                post.community
+            ).session(session);
+
+            if (!community) {
+                postNotFound = true;
+                return;
+            }
+
+            const isOwner = post.author.toString() === userId;
+
+            const isCreator =
+                community.creator.toString() === userId;
+
+            const membership = await Membership.findOne({
+                user: userId,
+                community: post.community,
+                role: "moderator"
+            }).session(session);
+
+            const isModerator = Boolean(membership);
+
+            if (!isOwner && !isCreator && !isModerator) {
+                forbidden = true;
+                return;
+            }
+
+            deletedPost = post;
+
+            await Post.deleteOne(
+                { _id: postId },
+                { session }
+            );
 
             await Vote.deleteMany(
                 { post: postId },
@@ -317,22 +442,59 @@ router.delete("/:id", authMiddleware, async (req, res) => {
 
         if (postNotFound) {
             return res.status(404).json({
-                message: "Post not found or you are not the owner"
+                message: "Post not found"
             });
         }
 
-        res.status(200).json({
-            message: "Post and its votes and comments deleted successfully"
+        if (forbidden) {
+            return res.status(403).json({
+                message: "You are not allowed to delete this post"
+            });
+        }
+
+        // Remove old local media files from posts created before Base64 storage.
+        for (const media of deletedPost.media || []) {
+            if (
+                !media.filename ||
+                !media.url.startsWith("/uploads/")
+            ) {
+                continue;
+            }
+
+            const filePath = path.join(
+                __dirname,
+                "../uploads",
+                path.basename(media.filename)
+            );
+
+            try {
+                await fs.promises.unlink(filePath);
+            } catch (error) {
+                if (error.code !== "ENOENT") {
+                    console.error(
+                        "Media deletion failed:",
+                        error.message
+                    );
+                }
+            }
+        }
+
+        return res.status(200).json({
+            message: "Post, votes, comments and media deleted successfully"
         });
 
     } catch (error) {
-        res.status(500).json({
-            message: error.message
+        console.error("Delete post error:", error);
+
+        return res.status(500).json({
+            message: "Server error"
         });
+
     } finally {
         await session.endSession();
     }
 });
+
 
 // 6. UPVOTE / DOWNVOTE / CHANGE VOTE
 router.post("/:id/vote", authMiddleware, async (req, res) => {
@@ -388,6 +550,7 @@ router.post("/:id/vote", authMiddleware, async (req, res) => {
                 await existingVote.save({ session });
 
                 message = "Vote changed successfully";
+
             } else {
                 await Vote.create([{
                     user: userId,
@@ -414,19 +577,21 @@ router.post("/:id/vote", authMiddleware, async (req, res) => {
 
         const updatedPost = await Post.findById(postId);
 
-        res.status(200).json({
+        return res.status(200).json({
             message,
             votes: updatedPost.votes
         });
 
     } catch (error) {
-        res.status(500).json({
+        return res.status(500).json({
             message: error.message
         });
+
     } finally {
         await session.endSession();
     }
 });
+
 
 // 7. REMOVE VOTE
 router.delete("/:id/vote", authMiddleware, async (req, res) => {
@@ -492,18 +657,20 @@ router.delete("/:id/vote", authMiddleware, async (req, res) => {
 
         const updatedPost = await Post.findById(postId);
 
-        res.status(200).json({
+        return res.status(200).json({
             message: "Vote removed successfully",
             votes: updatedPost.votes
         });
 
     } catch (error) {
-        res.status(500).json({
+        return res.status(500).json({
             message: error.message
         });
+
     } finally {
         await session.endSession();
     }
 });
+
 
 module.exports = router;
