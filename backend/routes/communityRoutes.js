@@ -19,6 +19,11 @@ router.delete("/:id/leave", requireUser, run(c.leave));
 router.post("/:id/approve",
   requireUser, requireModerator, run(c.approve));
 
+router.post("/request/:name", requireUser, run(c.requestJoin));
+router.get("/request/:name", requireUser, run(c.requestStatus));
+router.get("/:id/requests", requireUser, requireModerator, run(c.pendingRequests));
+router.delete("/:id/requests/:userId", requireUser, requireModerator, run(c.rejectRequest));
+
 router.delete("/:id/posts/:postId",
   requireUser, requireModerator, run(c.removePost));
 
