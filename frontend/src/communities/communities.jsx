@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { FiShield } from "react-icons/fi";
+import { requestJoin } from "./communityService";
 import "./communities.css";
 
 export { default } from "./CreateCommunity";
@@ -12,9 +14,26 @@ export const initialCommunities = [
 ];
 
 export function JoinButton({ c, onJoin }) {
-  return c.moderator
-    ? <span className="mod"><FiShield /> Moderator</span>
-    : <button onClick={() => onJoin(c.name)}>
-        {c.joined ? "Leave" : "Join"}
-      </button>;
+  const [pending,setPending]=useState(false);
+
+  async function sendRequest(){
+    try{
+      await requestJoin(c.name);
+      setPending(true);
+    }catch(e){alert(e.message);}
+  }
+
+  if(c.moderator)
+    return <span className="mod"><FiShield/> Moderator</span>;
+
+  if(c.joined)
+    return <button onClick={()=>onJoin(c.name)}>Leave</button>;
+
+  if(c.pending||pending)
+    return <button disabled>Request Pending</button>;
+
+  if(c.type==="Restricted"||c.type==="Private")
+    return <button onClick={sendRequest}>Request to Join</button>;
+
+  return <button onClick={()=>onJoin(c.name)}>Join</button>;
 }
