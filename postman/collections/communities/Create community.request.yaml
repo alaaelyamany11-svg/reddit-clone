@@ -1,0 +1,12 @@
+$kind: http-request
+description: 'Creates a community and assigns creator as moderator. Expected: 201 with community; 400 invalid data; 401 unauthenticated;
+  409 duplicate name.'
+url: http://localhost:5000/api/communities
+method: POST
+headers:
+  Authorization: Bearer {{token}}
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"name": "postmancommunity", "description": "Community for API testing", "topic": "Programming", "type": "Public"}'
+order: 2000

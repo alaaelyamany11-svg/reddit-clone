@@ -1,0 +1,12 @@
+$kind: http-request
+description: 'Moderator approves a registered user by username (or userId). Expected: 200; 401 unauthenticated; 403 not moderator;
+  404 user/community not found.'
+url: http://localhost:5000/api/communities/{{communityId}}/approve
+method: POST
+headers:
+  Authorization: Bearer {{token}}
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"username": "{{username}}"}'
+order: 7000
