@@ -38,3 +38,18 @@ export const leaveCommunity = id =>
 
 export const removePost = (id, postId) =>
   request(`/${id}/posts/${postId}`, "DELETE");
+
+export const approveMember = (id, username) =>
+  request(`/${id}/approve`, "POST", { username });
+
+export const requestJoin = name =>
+  request(`/request/${encodeURIComponent(name)}`, "POST");
+
+export const requestStatus = name =>
+  request(`/request/${encodeURIComponent(name)}`);
+
+export const getPendingRequests = id =>
+  request(`/${id}/requests`);
+
+export const rejectRequest = (id, userId) =>
+  request(`/${id}/requests/${userId}`, "DELETE");
