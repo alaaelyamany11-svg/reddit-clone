@@ -1,6 +1,8 @@
 const mongoose = require("mongoose");
 const Comment = require("../models/Comment");
 const Post = require("../models/Post");
+const Community = require("../models/Community");
+const Membership = require("../models/Membership");
 const { buildCommentTree } = require("../utils/buildCommentTree");
 
 // Only send the username of the author, never email or password
@@ -21,9 +23,29 @@ async function addComment(req, res) {
   }
 
   // 2. The post must exist
-  const postExists = await Post.exists({ _id: postId });
-  if (!postExists) {
+  const post = await Post.findById(postId);
+  if (!post) {
     return res.status(404).json({ message: "Post not found" });
+  }
+
+  // Check community permissions
+  const community = await Community.findById(post.community);
+  if (!community) {
+    return res.status(404).json({ message: "Community not found" });
+  }
+
+  if (community.type !== "Public") {
+    const allowed = await Membership.exists({
+      user: req.user.id,
+      community: community._id,
+      $or: [{ role: "moderator" }, { approved: true }]
+    });
+
+    if (!allowed) {
+      return res.status(403).json({
+        message: "Moderator approval is required to comment"
+      });
+    }
   }
 
   // 3. If it's a reply, the parent must exist, be on the same post, and not be deleted
