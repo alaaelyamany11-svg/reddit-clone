@@ -8,7 +8,9 @@ const schema = new mongoose.Schema({
     type: String,
     enum: ["member", "moderator"],
     default: "member"
-  }
+  },
+  approved: { type: Boolean, default: false },
+  pending: { type: Boolean, default: false }
 }, { timestamps: true });
 
 schema.index({ user: 1, community: 1 }, { unique: true });
