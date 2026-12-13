@@ -621,8 +621,7 @@ function App() {
     async function toggleJoin(name) {
         const c = communities.find(c => c.name === name);
 
-        if (!c || c.moderator || c.type === "Private") return;
-
+        if (!c || c.moderator || (c.type === "Private" && !c.joined)) return;
         try {
             if (c.joined) {
                 await communityAPI.leaveCommunity(c._id);
