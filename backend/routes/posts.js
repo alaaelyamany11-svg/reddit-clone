@@ -28,7 +28,7 @@ const ALLOWED_MEDIA_TYPES = {
     "video/quicktime": "video"
 };
 
-// Convert and validate Base64 media received from the frontend.
+
 function validateMedia(media) {
     if (!Array.isArray(media)) {
         throw new Error("Media must be an array");
@@ -62,7 +62,7 @@ function validateMedia(media) {
 
         const buffer = Buffer.from(base64Data, "base64");
 
-        // Reject malformed or non-canonical Base64.
+       
         if (buffer.toString("base64") !== base64Data) {
             throw new Error("Invalid Base64 data");
         }
@@ -94,7 +94,7 @@ function validateMedia(media) {
 }
 
 
-// 1. CREATE POST WITH BASE64 MEDIA
+
 router.post("/", authMiddleware, async (req, res) => {
     try {
         const { title, content, communityId, media = [] } = req.body || {};
@@ -156,7 +156,7 @@ router.post("/", authMiddleware, async (req, res) => {
 });
 
 
-// 2. GET ALL POSTS
+
 router.get("/", async (req, res) => {
     try {
         const page = Math.max(1, parseInt(req.query.page) || 1);
@@ -231,7 +231,7 @@ router.get("/", async (req, res) => {
 });
 
 
-// 3. GET ONE POST
+
 router.get("/:id", async (req, res) => {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) {
@@ -260,7 +260,6 @@ router.get("/:id", async (req, res) => {
 });
 
 
-// 4. EDIT OWN POST WITH BASE64 MEDIA
 router.put("/:id", authMiddleware, async (req, res) => {
     try {
         const {
@@ -333,7 +332,6 @@ router.put("/:id", authMiddleware, async (req, res) => {
                 return total + Buffer.from(match[1], "base64").length;
             }
 
-            // Legacy media URLs are not Base64.
             return total;
         }, 0);
 
@@ -366,7 +364,6 @@ router.put("/:id", authMiddleware, async (req, res) => {
 });
 
 
-// 5. DELETE POST (OWNER OR MODERATOR)
 router.delete("/:id", authMiddleware, async (req, res) => {
     const session = await mongoose.startSession();
 
@@ -452,7 +449,6 @@ router.delete("/:id", authMiddleware, async (req, res) => {
             });
         }
 
-        // Remove old local media files from posts created before Base64 storage.
         for (const media of deletedPost.media || []) {
             if (
                 !media.filename ||
@@ -496,7 +492,6 @@ router.delete("/:id", authMiddleware, async (req, res) => {
 });
 
 
-// 6. UPVOTE / DOWNVOTE / CHANGE VOTE
 router.post("/:id/vote", authMiddleware, async (req, res) => {
     const session = await mongoose.startSession();
 
@@ -593,7 +588,6 @@ router.post("/:id/vote", authMiddleware, async (req, res) => {
 });
 
 
-// 7. REMOVE VOTE
 router.delete("/:id/vote", authMiddleware, async (req, res) => {
     const session = await mongoose.startSession();
 
