@@ -1,4 +1,3 @@
-
 const API_BASE_URL = "http://localhost:5000/api/posts";
 const API_ROOT = "http://localhost:5000/api";
 
@@ -105,8 +104,16 @@ export async function getCommunities() {
 }
 
 export async function getPosts(page = 1, limit = 50, sort = "new") {
+    const token = sessionStorage.getItem("token");
+    const headers = {};
+
+    if (token && token !== "demo-token") {
+        headers.Authorization = `Bearer ${token}`;
+    }
+
     const response = await fetch(
-        `${API_BASE_URL}?page=${page}&limit=${limit}&sort=${sort}`
+        `${API_BASE_URL}?page=${page}&limit=${limit}&sort=${sort}`,
+        { headers }
     );
 
     return handleResponse(response);
