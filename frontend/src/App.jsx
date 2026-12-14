@@ -1,4 +1,4 @@
-
+import CommunityMembers from "./communities/CommunityMembers";
 import {
     BrowserRouter,
     Routes,
@@ -200,7 +200,6 @@ function Sidebar({ communities, onCreate }) {
                     }}
                 />
             )}
-
         </aside>
     );
 }
@@ -769,6 +768,16 @@ function App() {
                                             createOnly
                                         />
                                     )}
+                                />
+                            }
+                        />
+
+                        {/* Member 2 - Community Members Page */}
+                        <Route
+                            path="/r/:name/members"
+                            element={
+                                <CommunityMembers
+                                    communities={communities}
                                 />
                             }
                         />
