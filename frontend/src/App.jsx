@@ -24,7 +24,6 @@ import PostFeed from "./components/posts/PostFeed";
 import {
     FiSearch,
     FiHome,
-    FiTrendingUp,
     FiUser,
     FiLogOut,
     FiPlus
@@ -160,11 +159,6 @@ function Sidebar({ communities, onCreate }) {
                 Home
             </Link>
 
-            <div className="sidebar-item">
-                <FiTrendingUp size={22} />
-                Popular
-            </div>
-
             <Link to="/communities">
                 <FiSearch size={22} />
                 Explore
@@ -207,14 +201,6 @@ function Sidebar({ communities, onCreate }) {
                 />
             )}
 
-            <hr />
-
-            <p className="sidebar-title">RESOURCES</p>
-
-            <div className="sidebar-item">
-                <FaReddit size={22} />
-                About Reddit
-            </div>
         </aside>
     );
 }
