@@ -147,6 +147,8 @@ Frontend URL: `http://localhost:5173`
 
 ## Database Overview
 
+See the [database schema diagram](docs/DATABASE_SCHEMA.md) for fields, relationships, and indexes.
+
 | Collection | Purpose |
 |---|---|
 | Users | Account information and user profiles |
