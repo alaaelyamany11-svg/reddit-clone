@@ -3,7 +3,7 @@ import Comment from "./Comment";
 import CommentForm from "./CommentForm";
 import { getComments } from "./commentService";
 
-// Loads all comments of one post and shows them.
+
 function CommentSection({ postId }) {
   const [comments, setComments] = useState([]);
   const [loading, setLoading] = useState(true);
