@@ -44,10 +44,10 @@ app.use(cors({
 }));
 
 // ---------- Body parsers ----------
-// Only the posts routes carry Base64 media: 8 MB of files is about 10.7 MB as Base64,
-// plus JSON overhead, so 12 MB is enough. Everything else only sends small JSON.
-// The posts parser runs first and marks the body as parsed, so the small one skips it.
+// Posts and profile routes carry Base64 media.
+// All other routes use the smaller JSON limit.
 app.use("/api/posts", express.json({ limit: "12mb" }));
+app.use("/api/auth/profile", express.json({ limit: "2mb" }));
 app.use(express.json({ limit: "100kb" }));
 
 app.use("/uploads", express.static(uploadsPath));
