@@ -4,8 +4,8 @@ const commentSchema = new mongoose.Schema(
   {
     body: {
       type: String,
-      required: true,   // can't save a comment without text
-      trim: true,       // removes spaces at the start and end
+      required: true,   
+      trim: true,      
       maxlength: 10000,
     },
     author: {
@@ -20,15 +20,15 @@ const commentSchema = new mongoose.Schema(
     },
     parent: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'Comment',   // a comment points to another comment
-      default: null,    // null = top-level comment
+      ref: 'Comment',   
+      default: null,   
     },
     isDeleted: {
       type: Boolean,
       default: false,
     },
   },
-  { timestamps: true }  // adds createdAt and updatedAt automatically
+  { timestamps: true }  
 );
 
 // Speeds up "get all comments of this post", which we'll do constantly
