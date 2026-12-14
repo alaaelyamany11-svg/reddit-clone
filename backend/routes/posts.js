@@ -1,4 +1,3 @@
-
 const express = require("express");
 const mongoose = require("mongoose");
 
@@ -14,6 +13,43 @@ const path = require("path");
 
 const router = express.Router();
 
+// Community access checks
+const optionalAuth = (req, res, next) =>
+    req.headers.authorization ? authMiddleware(req, res, next) : next();
+
+function approvedFilter(userId) {
+    return {
+        user: userId,
+        pending: { $ne: true },
+        $or: [{ role: "moderator" }, { approved: true }]
+    };
+}
+
+async function visibleCommunityIds(userId) {
+    const approved = userId
+        ? await Membership.distinct("community", approvedFilter(userId)) : [];
+
+    return Community.distinct("_id", {
+        $or: [
+            { type: { $ne: "Private" } },
+            { _id: { $in: approved } }
+        ]
+    });
+}
+
+async function canAccessCommunity(communityId, userId, contribute = false, session = null) {
+    const community = await Community.findById(communityId).session(session);
+
+    if (!community) return false;
+    if (community.type === "Public" || (!contribute && community.type === "Restricted")) return true;
+    if (!userId) return false;
+
+    return Boolean(await Membership.exists({
+        ...approvedFilter(userId),
+        community: community._id
+    }).session(session));
+}
+
 const MAX_MEDIA_COUNT = 5;
 const MAX_SINGLE_MEDIA_SIZE = 2 * 1024 * 1024;
 const MAX_TOTAL_MEDIA_SIZE = 8 * 1024 * 1024;
@@ -28,7 +64,7 @@ const ALLOWED_MEDIA_TYPES = {
     "video/quicktime": "video"
 };
 
-
+// Convert and validate Base64 media received from the frontend.
 function validateMedia(media) {
     if (!Array.isArray(media)) {
         throw new Error("Media must be an array");
@@ -62,7 +98,7 @@ function validateMedia(media) {
 
         const buffer = Buffer.from(base64Data, "base64");
 
-       
+        // Reject malformed or non-canonical Base64.
         if (buffer.toString("base64") !== base64Data) {
             throw new Error("Invalid Base64 data");
         }
@@ -94,7 +130,7 @@ function validateMedia(media) {
 }
 
 
-
+// 1. CREATE POST WITH BASE64 MEDIA
 router.post("/", authMiddleware, async (req, res) => {
     try {
         const { title, content, communityId, media = [] } = req.body || {};
@@ -129,6 +165,12 @@ router.post("/", authMiddleware, async (req, res) => {
             });
         }
 
+        if (!(await canAccessCommunity(communityId, authorId, true))) {
+            return res.status(403).json({
+                message: "Moderator approval is required to create posts"
+            });
+        }
+
         const validatedMedia = validateMedia(media);
 
         const post = await Post.create({
@@ -156,8 +198,8 @@ router.post("/", authMiddleware, async (req, res) => {
 });
 
 
-
-router.get("/", async (req, res) => {
+// 2. GET ALL POSTS
+router.get("/", optionalAuth, async (req, res) => {
     try {
         const page = Math.max(1, parseInt(req.query.page) || 1);
 
@@ -170,13 +212,20 @@ router.get("/", async (req, res) => {
             ? { votes: -1, createdAt: -1 }
             : { createdAt: -1 };
 
-        const filter = {};
+        const visibleIds = await visibleCommunityIds(req.user?.id);
+        const filter = { community: { $in: visibleIds } };
         const communityId = req.query.communityId || req.query.community;
 
         if (communityId) {
             if (!mongoose.isValidObjectId(communityId)) {
                 return res.status(400).json({
                     message: "Invalid community ID"
+                });
+            }
+
+            if (!visibleIds.some(id => String(id) === String(communityId))) {
+                return res.status(403).json({
+                    message: "Community is private or unavailable"
                 });
             }
 
@@ -231,8 +280,8 @@ router.get("/", async (req, res) => {
 });
 
 
-
-router.get("/:id", async (req, res) => {
+// 3. GET ONE POST
+router.get("/:id", optionalAuth, async (req, res) => {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) {
             return res.status(400).json({
@@ -250,6 +299,12 @@ router.get("/:id", async (req, res) => {
             });
         }
 
+        if (!(await canAccessCommunity(post.community?._id, req.user?.id))) {
+            return res.status(403).json({
+                message: "This community is private"
+            });
+        }
+
         return res.status(200).json(post);
 
     } catch (error) {
@@ -260,6 +315,7 @@ router.get("/:id", async (req, res) => {
 });
 
 
+// 4. EDIT OWN POST WITH BASE64 MEDIA
 router.put("/:id", authMiddleware, async (req, res) => {
     try {
         const {
@@ -283,8 +339,8 @@ router.put("/:id", authMiddleware, async (req, res) => {
 
         if (
             typeof title !== "string" ||
-            !title.trim() ||
             typeof content !== "string" ||
+            !title.trim() ||
             !content.trim()
         ) {
             return res.status(400).json({
@@ -306,6 +362,12 @@ router.put("/:id", authMiddleware, async (req, res) => {
         if (!post) {
             return res.status(404).json({
                 message: "Post not found or you are not the owner"
+            });
+        }
+
+        if (!(await canAccessCommunity(post.community, authorId, true))) {
+            return res.status(403).json({
+                message: "Moderator approval is required to edit posts"
             });
         }
 
@@ -332,6 +394,7 @@ router.put("/:id", authMiddleware, async (req, res) => {
                 return total + Buffer.from(match[1], "base64").length;
             }
 
+            // Legacy media URLs are not Base64.
             return total;
         }, 0);
 
@@ -364,6 +427,7 @@ router.put("/:id", authMiddleware, async (req, res) => {
 });
 
 
+// 5. DELETE POST (OWNER OR MODERATOR)
 router.delete("/:id", authMiddleware, async (req, res) => {
     const session = await mongoose.startSession();
 
@@ -398,6 +462,11 @@ router.delete("/:id", authMiddleware, async (req, res) => {
 
             if (!community) {
                 postNotFound = true;
+                return;
+            }
+
+            if (!(await canAccessCommunity(post.community, userId, false, session))) {
+                forbidden = true;
                 return;
             }
 
@@ -449,6 +518,7 @@ router.delete("/:id", authMiddleware, async (req, res) => {
             });
         }
 
+        // Remove old local media files from posts created before Base64 storage.
         for (const media of deletedPost.media || []) {
             if (
                 !media.filename ||
@@ -492,6 +562,7 @@ router.delete("/:id", authMiddleware, async (req, res) => {
 });
 
 
+// 6. UPVOTE / DOWNVOTE / CHANGE VOTE
 router.post("/:id/vote", authMiddleware, async (req, res) => {
     const session = await mongoose.startSession();
 
@@ -516,6 +587,7 @@ router.post("/:id/vote", authMiddleware, async (req, res) => {
         }
 
         let postNotFound = false;
+        let forbidden = false;
         let message = "";
 
         await session.withTransaction(async () => {
@@ -523,6 +595,11 @@ router.post("/:id/vote", authMiddleware, async (req, res) => {
 
             if (!post) {
                 postNotFound = true;
+                return;
+            }
+
+            if (!(await canAccessCommunity(post.community, userId, false, session))) {
+                forbidden = true;
                 return;
             }
 
@@ -570,6 +647,12 @@ router.post("/:id/vote", authMiddleware, async (req, res) => {
             });
         }
 
+        if (forbidden) {
+            return res.status(403).json({
+                message: "This community is private"
+            });
+        }
+
         const updatedPost = await Post.findById(postId);
 
         return res.status(200).json({
@@ -588,6 +671,7 @@ router.post("/:id/vote", authMiddleware, async (req, res) => {
 });
 
 
+// 7. REMOVE VOTE
 router.delete("/:id/vote", authMiddleware, async (req, res) => {
     const session = await mongoose.startSession();
 
@@ -605,6 +689,7 @@ router.delete("/:id/vote", authMiddleware, async (req, res) => {
         }
 
         let postNotFound = false;
+        let forbidden = false;
         let voteNotFound = false;
 
         await session.withTransaction(async () => {
@@ -612,6 +697,11 @@ router.delete("/:id/vote", authMiddleware, async (req, res) => {
 
             if (!post) {
                 postNotFound = true;
+                return;
+            }
+
+            if (!(await canAccessCommunity(post.community, userId, false, session))) {
+                forbidden = true;
                 return;
             }
 
@@ -640,6 +730,12 @@ router.delete("/:id/vote", authMiddleware, async (req, res) => {
         if (postNotFound) {
             return res.status(404).json({
                 message: "Post not found"
+            });
+        }
+
+        if (forbidden) {
+            return res.status(403).json({
+                message: "This community is private"
             });
         }
 
