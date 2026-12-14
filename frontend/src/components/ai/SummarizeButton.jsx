@@ -3,7 +3,7 @@ import "./SummarizeButton.css";
 import { API_URL } from "../../apiConfig";
 import { getToken } from "../../currentUser";
 
-// A button that asks the backend for an AI summary of a post, then shows it.
+
 function SummarizeButton({ title, content }) {
   const [summary, setSummary] = useState("");
   const [loading, setLoading] = useState(false);
