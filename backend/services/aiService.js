@@ -1,9 +1,7 @@
-// Everything about Google Gemini lives in this one file.
-// The rest of the app only calls generateText(prompt).
 
 const BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models";
 
-// Creates an error with an HTTP status code attached
+
 function aiError(message, status) {
   const err = new Error(message);
   err.status = status;
