@@ -22,7 +22,7 @@ const voteSchema = new mongoose.Schema({
 
 }, { timestamps: true });
 
-// One vote per user per post
+
 voteSchema.index(
     { user: 1, post: 1 },
     { unique: true }
