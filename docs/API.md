@@ -127,7 +127,7 @@ Use `1` for upvote and `-1` for downvote. Posting the same vote again leaves it 
 | `POST` | `/api/communities/:id/invite` | Moderator | Invite a user to a non-Public community. |
 | `GET` | `/api/communities/invitations` | Required | List the caller's invitations. |
 | `POST` | `/api/communities/:id/invitation` | Required | Accept or decline an invitation. |
-| `DELETE` | `/api/communities/:id/posts/:postId` | Moderator | Remove a post, its votes, and its comments from a community. |
+| `DELETE` | `/api/communities/:id/posts/:postId` | Moderator | Remove any post in the moderator's community, including its votes and comments. |
 | `DELETE` | `/api/communities/:id/posts/:postId/comments/:commentId` | Moderator | Remove a comment from a community. |
 
 Create community body:

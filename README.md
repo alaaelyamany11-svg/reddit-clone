@@ -27,6 +27,7 @@ A full-stack web application inspired by Reddit, developed as part of the Fall 2
 - Membership requests and moderator approval.
 - View community posts and information.
 - Community moderation.
+- Moderators can remove any post in their community; the post's votes and comments are removed with it.
 
 ### Posts and Voting
 
