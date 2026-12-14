@@ -18,14 +18,14 @@ const aiRoutes = require("./routes/aiRoutes");
 
 const app = express();
 
-// Create uploads directory for legacy media files.
+
 const uploadsPath = path.join(__dirname, "uploads");
 
 if (!fs.existsSync(uploadsPath)) {
     fs.mkdirSync(uploadsPath, { recursive: true });
 }
 
-// Allowed frontend origins.
+
 const allowedOrigins = [
     "http://localhost:5173",
     process.env.FRONTEND_URL
@@ -35,28 +35,26 @@ app.use(cors({
     origin: allowedOrigins
 }));
 
-// JSON body limit for Base64 images and videos.
-// Base64 increases the original file size by approximately 33%.
 app.use(express.json({
     limit: "12mb"
 }));
 
-// Keep support for older posts using local uploaded files.
+
 app.use("/uploads", express.static(uploadsPath));
 
-// API routes.
+
 app.use("/api/auth", authRoutes);
 app.use("/api/posts", postsRoutes);
 app.use("/api/communities", communitiesRoutes);
 app.use("/api", commentRoutes);
 app.use("/api/ai", aiRoutes);
 
-// Root route.
+
 app.get("/", (req, res) => {
     res.send("Reddit Clone API is running");
 });
 
-// Handle invalid JSON and oversized requests.
+
 app.use((err, req, res, next) => {
     if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
         return res.status(400).json({
@@ -75,7 +73,7 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 
-// Connect to MongoDB before starting the server.
+
 mongoose.connect(process.env.MONGO_URI)
     .then(() => {
         console.log("MongoDB connected successfully");
