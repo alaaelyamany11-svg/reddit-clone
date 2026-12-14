@@ -4,13 +4,11 @@ import CommentSection from "../components/comments/CommentSection";
 import SummarizeButton from "../components/ai/SummarizeButton";
 import { API_URL } from "../apiConfig";
 
-// Shows one post with its comments underneath (like Reddit's post page).
 function PostPage() {
   const { postId } = useParams();
   const location = useLocation();
   const [post, setPost] = useState(location.state?.post || null);
 
-  // If the page was refreshed (no post sent by the Link), load it from the backend
   useEffect(() => {
     if (post) return;
 
@@ -26,7 +24,7 @@ function PostPage() {
           author: data.author?.username || "Unknown",
         });
       } catch {
-        // keep showing "Post #id" if it can't be loaded
+        
       }
     }
 
