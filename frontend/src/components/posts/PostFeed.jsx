@@ -13,7 +13,6 @@ function PostFeed({
     handleSaveEdit,
     handleCancelEdit,
     handleDeletePost,
-    // Optional: (post) => boolean. Return true when the current user is a moderator/creator
     // of that post's community, so the Delete button shows on other people's posts.
     canModeratePost = () => false
 }) {
