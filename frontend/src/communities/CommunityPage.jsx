@@ -3,138 +3,121 @@ import { Link, useParams } from "react-router-dom";
 import { FaReddit } from "react-icons/fa";
 import { FiPlus, FiShield, FiMessageCircle, FiUserPlus } from "react-icons/fi";
 import { JoinButton } from "./communities";
-import { approveMember, requestJoin, requestStatus, getPendingRequests, rejectRequest } from "./communityService";
+import * as api from "./communityService";
 import { getComments, removeCommentByModerator } from "../components/comments/commentService";
 
-function ModeratorComments({ postId }) {
+function ModeratorComments({postId}){
   const [comments,setComments]=useState([]);
-
-  async function load(){
-    try{
-      const result=await getComments(postId);
-      setComments(result.comments||[]);
-    }catch{alert("Unable to load comments.");}
-  }
+  const load=()=>getComments(postId).then(d=>setComments(d.comments||[])).catch(console.error);
 
   useEffect(()=>{load();},[postId]);
 
-  function render(list){
-    return list.map(c=><div className="cm-comment" key={c._id}>
-      <small>u/{c.author}</small>
-      <p>{c.body}</p>
-      {!c.isDeleted&&<button onClick={async()=>{
-        if(!confirm("Remove comment?"))return;
-        try{await removeCommentByModerator(c._id,postId);await load();}
-        catch{alert("Unable to remove comment.");}
-      }}>Remove comment</button>}
-      {render(c.replies||[])}
-    </div>);
-  }
+  const render=list=>list.map(c=><div className="cm-comment" key={c._id}>
+    <small>u/{c.author}</small><p>{c.body}</p>
+    {!c.isDeleted&&<button onClick={async()=>{
+      if(confirm("Remove comment?")){
+        try{await removeCommentByModerator(c._id,postId);load();}
+        catch(e){alert(e.message);}
+      }
+    }}>Remove comment</button>}
+    {render(c.replies||[])}
+  </div>);
 
   return <>{render(comments)}</>;
 }
 
 function PendingRequests({id}){
-  const [requests,setRequests]=useState([]);
+  const [users,setUsers]=useState([]);
+  const [error,setError]=useState("");
 
-  async function load(){
-    try{setRequests(await getPendingRequests(id));}
-    catch(e){alert(e.message);}
-  }
+  useEffect(()=>{
+    api.getPendingRequests(id).then(setUsers).catch(e=>setError(e.message));
+  },[id]);
 
-  useEffect(()=>{load();},[id]);
-
-  async function respond(user,approved){
+  async function respond(u,approve){
     try{
-      if(approved)await approveMember(id,user.username);
-      else await rejectRequest(id,user._id);
-      if(approved)window.location.reload();
-      else await load();
-    }catch(e){alert(e.message);}
+      if(approve)await api.approveMember(id,u.username);
+      else await api.rejectRequest(id,u._id);
+      window.location.reload();
+    }catch(e){setError(e.message);}
   }
 
-  return <div className="cm-info">
-    <div>
-      <strong>Pending Requests ({requests.length})</strong>
-      {!requests.length&&<p>No pending requests.</p>}
-      {requests.map(u=><div className="cm-row" key={u._id}>
-        <span>u/{u.username}</span>
-        <button onClick={()=>respond(u,true)}>Approve</button>
-        <button onClick={()=>respond(u,false)}>Reject</button>
-      </div>)}
-    </div>
-  </div>;
+  return <div className="cm-info"><div>
+    <strong>Pending Requests ({users.length})</strong>
+    {error?<p>{error}</p>:!users.length&&<p>No pending requests.</p>}
+    {users.map(u=><div className="cm-row" key={u._id}>
+      <span>u/{u.username}</span>
+      <button onClick={()=>respond(u,true)}>Approve</button>
+      <button onClick={()=>respond(u,false)}>Reject</button>
+    </div>)}
+  </div></div>;
 }
 
 function PrivateRequest({name}){
   const [pending,setPending]=useState(false);
-
   useEffect(()=>{
-    setPending(false);
-    requestStatus(name).then(data=>setPending(data.pending)).catch(()=>{});
+    api.requestStatus(name).then(d=>setPending(d.pending)).catch(()=>{});
   },[name]);
 
-  async function send(){
-    try{
-      await requestJoin(name);
-      setPending(true);
-    }catch(e){alert(e.message);}
-  }
-
   return <section className="cm-page">
-    <h2>r/{name}</h2>
-    <p>This community is private or unavailable.</p>
-    <button disabled={pending} onClick={send}>
-      {pending?"Request Pending":"Request to Join"}
-    </button>
+    <h2>r/{name}</h2><p>This community is private or unavailable.</p>
+    <button disabled={pending} onClick={()=>
+      api.requestJoin(name).then(()=>setPending(true)).catch(e=>alert(e.message))
+    }>{pending?"Request Pending":"Request to Join"}</button>
   </section>;
 }
 
 export default function CommunityPage({communities,onJoin,posts,onRemovePost,renderCreatePost,currentUserId}){
   const {name}=useParams();
   const [showForm,setShowForm]=useState(false);
-  const community=communities.find(c=>c.name===name);
+  const c=communities.find(c=>c.name===name);
 
-  if(!community)return <PrivateRequest key={name} name={name}/>;
+  useEffect(()=>setShowForm(false),[name]);
 
-  if(community.type==="Private"&&!community.moderator&&!community.approved)
+  if(!c||(c.type==="Private"&&!c.moderator&&!c.approved))
     return <PrivateRequest key={name} name={name}/>;
 
   const filtered=posts.filter(p=>p.community===`r/${name}`);
-  const canPost=community.moderator||community.canPost;
+  const canPost=c.moderator||c.canPost;
+  const canInvite=c.moderator&&c.type!=="Public";
 
-  async function approve(){
-    const username=prompt("Enter username to approve:");
-    if(!username?.trim())return;
-    try{
-      await approveMember(community._id,username.trim());
-      alert("Member approved successfully!");
-      window.location.reload();
-    }catch(e){alert(e.message);}
+  function invite(){
+    const username=prompt("Enter username to invite:");
+    if(username?.trim())api.inviteMember(c._id,username.trim())
+      .then(()=>alert("Invitation sent!")).catch(e=>alert(e.message));
   }
 
   return <section className="cm-page">
     <div className="cm-row">
       <span className="cm-avatar large">r/</span>
-      <h1>r/{community.name}</h1>
-      <JoinButton key={community.name} c={community} onJoin={onJoin}/>
+      <h1>r/{c.name}</h1>
+      <JoinButton key={name} c={c} onJoin={onJoin}/>
     </div>
 
     <div className="cm-info">
-      <div><strong>Community Description</strong><p>{community.description}</p></div>
-      <div><strong>{(community.members||0).toLocaleString()}</strong><p>{community.members===1?"Member":"Members"}</p></div>
-      <div><strong>{community.type||"Public"}</strong><p>{community.topic||"Community"}</p></div>
-      {community.moderator&&<div><FiShield color="#81c995"/><p>Moderator</p></div>}
+      <div><strong>Community Description</strong><p>{c.description}</p></div>
+
+      <div>
+        {c.moderator?<Link to={`/r/${name}/members`}
+          style={{color:"inherit",textDecoration:"none"}}>
+          <strong>{c.members||0}</strong>
+          <p style={{textDecoration:"underline"}}>{c.members===1?"Member":"Members"}</p>
+        </Link>:<>
+          <strong>{c.members||0}</strong>
+          <p>{c.members===1?"Member":"Members"}</p>
+        </>}
+      </div>
+
+      <div><strong>{c.type||"Public"}</strong><p>{c.topic}</p></div>
+      {c.moderator&&<div><FiShield color="#81c995"/><p>Moderator</p></div>}
     </div>
 
-    {community.moderator&&community.type!=="Public"&&
-      <PendingRequests id={community._id}/>}
+    {canInvite&&<PendingRequests key={c._id} id={c._id}/>}
 
     <div className="cm-row">
       <h3>Posts</h3>
-      <div style={{display:"flex",gap:"10px"}}>
-        {community.moderator&&community.type!=="Public"&&
-          <button onClick={approve}><FiUserPlus/> Approve Member</button>}
+      <div style={{display:"flex",gap:10}}>
+        {canInvite&&<button onClick={invite}><FiUserPlus/> Invite Member</button>}
         {canPost&&<button onClick={()=>setShowForm(!showForm)}>
           <FiPlus/>{showForm?"Cancel":"Create Post"}
         </button>}
@@ -149,18 +132,13 @@ export default function CommunityPage({communities,onJoin,posts,onRemovePost,ren
       <p>Be the first to start a conversation.</p>
     </div>}
 
-    {filtered.map(post=>{
-      const isOwner=currentUserId&&String(post.authorId)===String(currentUserId);
-      return <article className="cm-post" key={post.id}>
-        <small>Posted by u/{post.author}</small>
-        <h3>{post.title}</h3>
-        <p>{post.content}</p>
-        <Link to={`/post/${post.id}`} state={{post}}><FiMessageCircle/>Comments</Link>
-        {(isOwner||community.moderator)&&<button onClick={async()=>{
-          if(confirm("Delete this post?"))await onRemovePost(post.id);
-        }}>Delete post</button>}
-        {community.moderator&&<ModeratorComments postId={post.id}/>}
-      </article>
-    })}
+    {filtered.map(p=><article className="cm-post" key={p.id}>
+      <small>Posted by u/{p.author}</small>
+      <h3>{p.title}</h3><p>{p.content}</p>
+      <Link to={`/post/${p.id}`} state={{post:p}}><FiMessageCircle/>Comments</Link>
+      {(c.moderator||(currentUserId&&String(p.authorId)===String(currentUserId)))&&
+        <button onClick={()=>confirm("Delete this post?")&&onRemovePost(p.id)}>Delete post</button>}
+      {c.moderator&&<ModeratorComments postId={p.id}/>}
+    </article>)}
   </section>;
 }
