@@ -10,7 +10,8 @@ const schema = new mongoose.Schema({
     default: "member"
   },
   approved: { type: Boolean, default: false },
-  pending: { type: Boolean, default: false }
+  pending: { type: Boolean, default: false },
+  invited: { type: Boolean, default: false }
 }, { timestamps: true });
 
 schema.index({ user: 1, community: 1 }, { unique: true });
