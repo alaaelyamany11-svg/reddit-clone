@@ -9,7 +9,13 @@ const {
 
 const router = express.Router();
 
-router.get("/posts/:postId/comments", getPostComments);
+// Member 2: Authentication for private community comments
+const optionalAuth = (req, res, next) =>
+  req.headers.authorization
+    ? authMiddleware(req, res, next)
+    : next();
+
+router.get("/posts/:postId/comments", optionalAuth, getPostComments);
 router.post("/posts/:postId/comments", authMiddleware, addComment);
 router.patch("/comments/:id", authMiddleware, editComment);
 router.delete("/comments/:id", authMiddleware, deleteComment);
