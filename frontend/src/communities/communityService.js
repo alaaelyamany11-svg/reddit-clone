@@ -3,24 +3,36 @@ import { getToken } from "../currentUser";
 
 async function request(path = "", method = "GET", body) {
   const token = getToken();
+  const loggedIn = token && token !== "demo-token";
 
-  if (method !== "GET" && !token)
+  if (method !== "GET" && !loggedIn)
     throw new Error("Please log in first");
 
   const headers = { "Content-Type": "application/json" };
 
-  if (token) headers.Authorization = `Bearer ${token}`;
+  if (loggedIn) headers.Authorization = `Bearer ${token}`;
 
-  const res = await fetch(`${API_URL}/api/communities${path}`, {
+  const url = `${API_URL}/api/communities${path}`;
+
+  const res = await fetch(url, {
     method,
     headers,
     body: body ? JSON.stringify(body) : undefined
   });
 
-  const data = await res.json().catch(() => ({}));
+  const text = await res.text();
+  let data = {};
 
-  if (!res.ok)
-    throw new Error(data.message || `Request failed (${res.status})`);
+  try {
+    data = JSON.parse(text);
+  } catch {}
+
+  if (!res.ok) {
+    const message = text.match(/Cannot (GET|POST|DELETE|PATCH|PUT) [^<\n]+/);
+    throw new Error(
+      data.message || message?.[0] || `Request failed (${res.status}): ${method} ${path}`
+    );
+  }
 
   return data;
 }
@@ -53,3 +65,20 @@ export const getPendingRequests = id =>
 
 export const rejectRequest = (id, userId) =>
   request(`/${id}/requests/${userId}`, "DELETE");
+
+// Invitations
+export const inviteMember = (id, username) =>
+  request(`/${id}/invite`, "POST", { username });
+
+export const getInvitations = () =>
+  request("/invitations");
+
+export const respondInvitation = (id, accept) =>
+  request(`/${id}/invitation`, "POST", { accept });
+
+// Community members
+export const getMembers = id =>
+  request(`/${id}/members`);
+
+export const removeMember = (id, userId) =>
+  request(`/${id}/members/${userId}`, "DELETE");
