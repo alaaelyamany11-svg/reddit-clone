@@ -12,7 +12,7 @@ function CommentForm({ postId, parentId = null, onSuccess, onCancel }) {
       setText("");
       onSuccess();
     } catch (err) {
-      setError(err.message); // e.g. "Comment cannot be empty"
+      setError(err.message); 
     }
   }
 
