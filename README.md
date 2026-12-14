@@ -32,7 +32,7 @@ A full-stack web application inspired by Reddit, developed as part of the Fall 2
 
 - Create, view, edit, and delete posts.
 - Upload image and video attachments.
-- View posts through the home feed and community pages.
+- Home feed and community posts.
 - Sort posts by New and Top.
 - Paginated post feeds.
 - Upvote and downvote posts.
@@ -44,13 +44,12 @@ A full-stack web application inspired by Reddit, developed as part of the Fall 2
 - Create nested replies.
 - Edit and delete personal comments.
 - Preserve replies when a parent comment is deleted.
-- Moderator removal of inappropriate comments.
+- Moderator removal of comments.
 
 ### AI Integration
 
-- Generate post summaries using the Google Gemini API.
-- Display summaries directly within the application.
-- Provide AI summarization for authenticated users.
+- AI-powered post summarization using Google Gemini.
+- Display generated summaries within the application.
 
 ## Technology Stack
 
@@ -73,7 +72,7 @@ A full-stack web application inspired by Reddit, developed as part of the Fall 2
   - `src/communities/` – Community management interfaces.
 - `backend/` – Express backend application.
   - `controllers/` – Request handling and application logic.
-  - `models/` – MongoDB database schemas.
+  - `models/` – Database schemas.
   - `routes/` – API routes.
   - `middleware/` – Authentication and authorization.
   - `services/` – External service integration.
@@ -91,116 +90,125 @@ A full-stack web application inspired by Reddit, developed as part of the Fall 2
 - npm
 - Git
 - MongoDB Atlas or a local MongoDB replica set
-- Google OAuth client ID for Google Sign-In
-- Gemini API key for AI summarization
 
 ### 1. Clone the Repository
 
-    git clone https://github.com/alaaelyamany11-svg/reddit-clone.git
-    cd reddit-clone
+```bash
+git clone https://github.com/alaaelyamany11-svg/reddit-clone.git
+cd reddit-clone
+```
 
 ### 2. Install Dependencies
 
-    npm --prefix backend ci
-    npm --prefix frontend ci
+```bash
+npm --prefix backend ci
+npm --prefix frontend ci
+```
 
 ### 3. Configure Environment Variables
 
 Create a `.env` file inside the `backend` directory:
 
-    MONGO_URI=your_mongodb_connection_string
-    JWT_SECRET=your_jwt_secret
-    PORT=5000
-    FRONTEND_URL=http://localhost:5173
-    GEMINI_API_KEY=your_gemini_api_key
-    GEMINI_MODEL=your_gemini_model_id
+```env
+MONGO_URI=your_mongodb_connection_string
+JWT_SECRET=your_jwt_secret
+PORT=5000
+FRONTEND_URL=http://localhost:5173
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=your_gemini_model_id
+```
 
-The Gemini configuration is required for AI summarization. Other application features can run independently.
+Configure Gemini credentials to enable AI summarization.
 
-Google Sign-In requires matching OAuth client IDs in `frontend/src/googleConfig.js` and `backend/googleConfig.js`.
+For Google Sign-In, configure matching OAuth client IDs in `frontend/src/googleConfig.js` and `backend/googleConfig.js`.
 
-Environment files containing credentials must not be committed to GitHub.
+Keep environment variables and private credentials secure.
 
 ## Running the Application
 
 ### Start the Backend
 
-Open a terminal in the project root:
+```bash
+npm --prefix backend start
+```
 
-    npm --prefix backend start
-
-The backend runs at:
-
-    http://localhost:5000
+Backend URL: `http://localhost:5000`
 
 ### Start the Frontend
 
-Open another terminal:
+Open a separate terminal:
 
-    npm --prefix frontend run dev
+```bash
+npm --prefix frontend run dev
+```
 
-The frontend runs at:
-
-    http://localhost:5173
+Frontend URL: `http://localhost:5173`
 
 ## Database Overview
-
-The application uses MongoDB to manage:
 
 | Collection | Purpose |
 |---|---|
 | Users | Account information and user profiles |
 | Communities | Community information and settings |
-| Memberships | Community membership and approval status |
+| Memberships | Membership and approval status |
 | Posts | Published content and media attachments |
 | Comments | Comments and nested replies |
 | Votes | User voting records |
 
-Mongoose is used to define schemas and manage database operations.
-
 ## API Overview
 
-The backend provides RESTful APIs for the following modules:
+The application provides RESTful APIs for the following modules:
 
 | Module | Operations |
 |---|---|
 | Authentication | Registration, login, and Google authentication |
 | Users | Profile management and user search |
 | Communities | Creation, discovery, membership, and moderation |
-| Posts | Creation, retrieval, editing, deletion, and sorting |
+| Posts | Creation, retrieval, editing, and deletion |
 | Voting | Upvotes, downvotes, and vote removal |
-| Comments | Creation, replies, editing, and deletion |
+| Comments | Comments, replies, editing, and deletion |
 | AI | Post summarization |
 
-Protected endpoints require a valid JWT through the Authorization header.
-
-Moderator operations require appropriate community permissions.
-
-## Security
-
-- Password hashing using bcryptjs.
-- JWT-based authentication for protected operations.
-- Authorization checks for protected resources.
-- Ownership checks for content editing and deletion.
-- Community moderator permissions.
-- Environment variables for sensitive credentials.
-
-## Known Limitations
-
-- Some frontend API clients currently use a fixed local backend address.
-- AI summarization requires valid Gemini configuration.
-- Private community authorization requires further backend validation.
-- Some database cleanup and validation operations can be improved.
+Protected endpoints require JWT authentication.
 
 ## Team Contributions
 
-The project was developed collaboratively across four main areas:
+### Alaa – Authentication & User Management
 
-- Authentication and User Management.
-- Posts and Voting.
-- Community Management.
-- Comments and AI Integration.
+- User registration, login, and logout
+- Google Sign-In
+- Profile viewing and editing
+- User search and public profiles
+- User authentication and authorization
+- JWT authentication and password hashing
+- User database management
+
+### Hana – Communities & Moderation
+
+- Community creation and discovery
+- Community search
+- Joining and leaving communities
+- Community details page
+- Community membership management
+- Membership requests and approval
+- Community moderation and content management
+
+### Rama – Posts, Feed & Voting
+
+- Post creation, editing, and deletion
+- Post display and home feed
+- Image and video attachments
+- Upvoting and downvoting
+- Post sorting and pagination
+
+### Sarah – Comments & AI Integration
+
+- Comment creation, editing, and deletion
+- Comment replies and nested threads
+- Comment display and management
+- Google Gemini API integration
+- AI-powered post summarization
 
 ## Academic Purpose
 
-This project was developed for the Fall 2026 Web Development course to demonstrate full-stack development, RESTful API design, database integration, authentication, and collaborative software development using Git and GitHub.
+This project demonstrates full-stack web development, RESTful API design, database integration, user authentication, AI integration, and collaborative software development using Git and GitHub.
