@@ -30,7 +30,7 @@ router.delete("/:id/posts/:postId",
 router.delete("/:id/posts/:postId/comments/:commentId",
   requireUser, requireModerator, run(c.removeComment));
 
-// Error handling
+
 router.use((err, req, res, next) => {
   if (err.code === 11000)
     return res.status(409).json({ message: "Already exists" });
