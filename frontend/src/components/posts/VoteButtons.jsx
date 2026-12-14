@@ -1,4 +1,3 @@
-
 function VoteButtons({ postVote, onVote }) {
     return (
         <div className="post-voting">
@@ -9,6 +8,8 @@ function VoteButtons({ postVote, onVote }) {
                         ? "vote-button active"
                         : "vote-button"
                 }
+                aria-label="Upvote"
+                aria-pressed={postVote?.userVote === 1}
                 onClick={() => onVote(1)}
             >
                 ▲
@@ -23,6 +24,8 @@ function VoteButtons({ postVote, onVote }) {
                         ? "vote-button active"
                         : "vote-button"
                 }
+                aria-label="Downvote"
+                aria-pressed={postVote?.userVote === -1}
                 onClick={() => onVote(-1)}
             >
                 ▼

@@ -1,5 +1,6 @@
 
-const API_BASE_URL = "http://localhost:5000/api/posts";
+const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "");
+const API_BASE_URL = `${API_URL}/api/posts`;
 
 // Get JWT token
 function getAuthHeaders() {
@@ -17,10 +18,17 @@ function getAuthHeaders() {
 
 // Handle API response
 async function handleResponse(response) {
-    const data = await response.json();
+  
+    let data = null;
+
+    try {
+        data = await response.json();
+    } catch {
+        // not JSON
+    }
 
     if (!response.ok) {
-        throw new Error(data.message || "Something went wrong");
+        throw new Error(data?.message || `Request failed (${response.status})`);
     }
 
     return data;
@@ -53,6 +61,7 @@ export async function updateVote(postId, voteType, currentUserVote) {
 
     return {
         votes: data.votes,
-        userVote: currentUserVote === voteType ? 0 : voteType
+        
+        userVote: data.userVote ?? (currentUserVote === voteType ? 0 : voteType)
     };
 }

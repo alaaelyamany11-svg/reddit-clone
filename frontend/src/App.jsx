@@ -326,8 +326,13 @@ function Home({
         event.preventDefault();
         setFormError("");
 
-        if (!title.trim() || !content.trim()) {
-            setFormError("Title and content cannot be empty.");
+        if (!title.trim()) {
+            setFormError("Title cannot be empty.");
+            return;
+        }
+
+        if (!content.trim() && files.length === 0) {
+            setFormError("Write something or add an image or video.");
             return;
         }
 
@@ -376,16 +381,24 @@ function Home({
 
 
     async function handleSaveEdit(postId, mediaChanges = {}) {
-        if (!editTitle.trim() || !editContent.trim()) {
-            setFormError("Title and content cannot be empty.");
+        if (!editTitle.trim()) {
+            setFormError("Title cannot be empty.");
+            return;
+        }
+
+        const files = mediaChanges.files || [];
+        const removedMedia = mediaChanges.removedMedia || [];
+        const post = posts.find(item => item.id === postId);
+        const remainingMediaCount =
+            (post?.media?.length || 0) - removedMedia.length + files.length;
+
+        if (!editContent.trim() && remainingMediaCount <= 0) {
+            setFormError("A post needs text or at least one image or video.");
             return;
         }
 
         try {
             setFormError("");
-
-            const files = mediaChanges.files || [];
-            const removedMedia = mediaChanges.removedMedia || [];
 
             const result = await updatePost(
                 postId,

@@ -159,6 +159,8 @@ Frontend URL: `http://localhost:5173`
 
 The application provides RESTful APIs for the following modules:
 
+For the complete route list, authentication requirements, request formats, and response notes, see [the API reference](docs/API.md).
+
 | Module | Operations |
 |---|---|
 | Authentication | Registration, login, and Google authentication |

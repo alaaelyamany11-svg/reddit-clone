@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const Community = require("../models/Community");
 const Membership = require("../models/Membership");
 const User = require("../models/User");
+const Vote = require("../models/Vote");
 
 const approvedRoles = [{ approved: true }, { role: "moderator" }];
 const active = { pending: { $ne: true }, invited: { $ne: true } };
@@ -174,6 +175,7 @@ exports.removePost = async (req, res) => {
   await mongoose.connection.transaction(async session => {
     post = await Post.findOneAndDelete({ _id: req.params.postId, community: req.params.id }, { session });
     if (post) await Comment.deleteMany({ post: post._id }, { session });
+    if (post) await Vote.deleteMany({ post: post._id }, { session });
   });
   if (!post) return res.sendStatus(404);
   res.json({ message: "Post removed" });

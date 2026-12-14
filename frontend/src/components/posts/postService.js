@@ -1,5 +1,7 @@
-const API_BASE_URL = "http://localhost:5000/api/posts";
-const API_ROOT = "http://localhost:5000/api";
+
+const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "");
+const API_ROOT = `${API_URL}/api`;
+const API_BASE_URL = `${API_ROOT}/posts`;
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
 const MAX_FILES = 5;
@@ -23,10 +25,17 @@ function getAuthHeaders() {
 }
 
 async function handleResponse(response) {
-    const data = await response.json();
+    
+    let data = null;
+
+    try {
+        data = await response.json();
+    } catch {
+        // not JSON
+    }
 
     if (!response.ok) {
-        throw new Error(data.message || "Something went wrong");
+        throw new Error(data?.message || `Request failed (${response.status})`);
     }
 
     return data;
@@ -103,7 +112,8 @@ export async function getCommunities() {
     return handleResponse(response);
 }
 
-export async function getPosts(page = 1, limit = 50, sort = "new") {
+
+export async function getPosts(page = 1, limit = 50, sort = "new", communityId = null) {
     const token = sessionStorage.getItem("token");
     const headers = {};
 
@@ -111,17 +121,39 @@ export async function getPosts(page = 1, limit = 50, sort = "new") {
         headers.Authorization = `Bearer ${token}`;
     }
 
-    const response = await fetch(
-        `${API_BASE_URL}?page=${page}&limit=${limit}&sort=${sort}`,
-        { headers }
-    );
+    const params = new URLSearchParams({ page, limit, sort });
+
+    if (communityId) {
+        params.set("communityId", communityId);
+    }
+
+    const response = await fetch(`${API_BASE_URL}?${params}`, { headers });
 
     return handleResponse(response);
 }
 
-export async function createPost(title, content, communityId, files = []) {
-    if (!title.trim() || !content.trim()) {
-        throw new Error("Title and content cannot be empty");
+
+export async function getPostById(postId) {
+    const token = sessionStorage.getItem("token");
+    const headers = {};
+
+    if (token && token !== "demo-token") {
+        headers.Authorization = `Bearer ${token}`;
+    }
+
+    const response = await fetch(`${API_BASE_URL}/${postId}`, { headers });
+
+    return handleResponse(response);
+}
+
+// A post needs a title plus text, media, or both.
+export async function createPost(title, content = "", communityId, files = []) {
+    if (!title.trim()) {
+        throw new Error("Title cannot be empty");
+    }
+
+    if (!content.trim() && files.length === 0) {
+        throw new Error("Write something or add an image or video");
     }
 
     if (!communityId) {
@@ -144,15 +176,17 @@ export async function createPost(title, content, communityId, files = []) {
     return handleResponse(response);
 }
 
+// Only the title is checked here. Whether the post still has text or media after the edit
+
 export async function updatePost(
     postId,
     title,
-    content,
+    content = "",
     files = [],
     removedMedia = []
 ) {
-    if (!title.trim() || !content.trim()) {
-        throw new Error("Title and content cannot be empty");
+    if (!title.trim()) {
+        throw new Error("Title cannot be empty");
     }
 
     const media = await convertFiles(files);
