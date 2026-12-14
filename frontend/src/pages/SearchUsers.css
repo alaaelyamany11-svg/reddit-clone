@@ -10,7 +10,7 @@
     margin-bottom: 24px;
 }
 
-/* Search Form */
+
 
 .search-form {
     display: flex;
@@ -70,7 +70,7 @@
     cursor: not-allowed;
 }
 
-/* People Tab */
+
 
 .search-tabs {
     display: flex;
@@ -85,7 +85,7 @@
     font-weight: bold;
 }
 
-/* Search Results */
+
 
 .search-results {
     margin-top: 12px;
@@ -104,7 +104,7 @@
     background: #181c1f;
 }
 
-/* User Avatar */
+
 
 .search-avatar {
     width: 50px;
@@ -118,7 +118,7 @@
     justify-content: center;
 }
 
-/* User Information */
+
 
 .search-user-info {
     min-width: 0;
@@ -136,7 +136,7 @@
     margin: 0;
 }
 
-/* Messages */
+
 
 .search-message {
     color: #8ba2ad;
@@ -148,7 +148,7 @@
     display: none;
 }
 
-/* Responsive Design */
+
 
 @media (max-width: 600px) {
     .search-page {
