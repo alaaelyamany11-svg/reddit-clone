@@ -25,14 +25,17 @@ A full-stack web application inspired by Reddit, developed as part of the Fall 2
 - Search and discover communities.
 - Join and leave communities.
 - Membership requests and moderator approval.
+- Send, accept, and decline community invitations.
 - View community posts and information.
 - Community moderation.
-- Moderators can remove any post in their community; the post's votes and comments are removed with it.
+- Moderator member management and removal.
+- Moderators can remove any post in their community, including its associated votes and comments.
 
 ### Posts and Voting
 
 - Create, view, edit, and delete posts.
 - Upload image and video attachments.
+- Support text-only and media-only posts.
 - Home feed and community posts.
 - Sort posts by New and Top.
 - Paginated post feeds.
@@ -121,9 +124,15 @@ GEMINI_MODEL=your_gemini_model_id
 
 Configure Gemini credentials to enable AI summarization.
 
-For Google Sign-In, configure matching OAuth client IDs in `frontend/src/googleConfig.js` and `backend/googleConfig.js`.
+For Google Sign-In, configure matching OAuth client IDs in `frontend/src/googleConfig.js` and `backend/googleConfig.js`. Add the frontend URL to the authorized JavaScript origins in the Google OAuth configuration.
 
-Keep environment variables and private credentials secure.
+For a custom backend URL, create a `.env` file inside the `frontend` directory:
+
+```env
+VITE_API_URL=http://localhost:5000
+```
+
+Keep environment variables and private credentials secure. Do not commit `.env` files to GitHub.
 
 ## Running the Application
 
@@ -147,34 +156,48 @@ Frontend URL: `http://localhost:5173`
 
 ## Database Overview
 
-See the [database schema diagram](docs/DATABASE_SCHEMA.md) for fields, relationships, and indexes.
+The application uses MongoDB with Mongoose to manage six main collections.
 
 | Collection | Purpose |
 |---|---|
 | Users | Account information and user profiles |
 | Communities | Community information and settings |
-| Memberships | Membership and approval status |
+| Memberships | Membership, invitations, roles, and approval status |
 | Posts | Published content and media attachments |
 | Comments | Comments and nested replies |
 | Votes | User voting records |
+
+The database schema defines document fields, data types, relationships, unique constraints, and indexes.
+
+- [Database Schema Diagram](docs/DATABASE_SCHEMA.md)
+- [Database Schema – PNG Version](docs/database-schema.png)
 
 ## API Overview
 
 The application provides RESTful APIs for the following modules:
 
-For the complete route list, authentication requirements, request formats, and response notes, see [the API reference](docs/API.md).
-
 | Module | Operations |
 |---|---|
 | Authentication | Registration, login, and Google authentication |
 | Users | Profile management and user search |
-| Communities | Creation, discovery, membership, and moderation |
+| Communities | Creation, discovery, membership, invitations, and moderation |
 | Posts | Creation, retrieval, editing, and deletion |
 | Voting | Upvotes, downvotes, and vote removal |
 | Comments | Comments, replies, editing, and deletion |
 | AI | Post summarization |
 
 Protected endpoints require JWT authentication.
+
+For the complete route list, authentication requirements, request formats, and response details, see the [API Documentation](docs/API.md).
+
+Postman collections are available in the `postman/` directory.
+
+## Project Documentation
+
+- [Database Schema Diagram](docs/DATABASE_SCHEMA.md)
+- [Database Schema Image](docs/database-schema.png)
+- [API Documentation](docs/API.md)
+- [AI Integration Documentation](docs/AI_INTEGRATION.md)
 
 ## Team Contributions
 
@@ -183,6 +206,7 @@ Protected endpoints require JWT authentication.
 - User registration, login, and logout
 - Google Sign-In
 - Profile viewing and editing
+- Profile customization
 - User search and public profiles
 - User authentication and authorization
 - JWT authentication and password hashing
@@ -196,6 +220,7 @@ Protected endpoints require JWT authentication.
 - Community details page
 - Community membership management
 - Membership requests and approval
+- Community invitations and member management
 - Community moderation and content management
 
 ### Rama – Posts, Feed & Voting
