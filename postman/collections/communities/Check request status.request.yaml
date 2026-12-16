@@ -1,6 +1,6 @@
 $kind: http-request
 description: Returns pending boolean for the authenticated user. 200 or 401.
-url: http://localhost:5000/api/communities/request/{{communityName}}
+url: "{{baseUrl}}/api/communities/request/{{communityName}}"
 method: GET
 headers:
   Authorization: Bearer {{token}}

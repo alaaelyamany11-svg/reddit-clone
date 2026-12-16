@@ -2,7 +2,7 @@
   "info": {
     "name": "Member 2 - Communities & Moderation",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Communities and moderation API documentation. Run the local backend on port 5000. Supply a local JWT and actual resource IDs for authenticated requests; do not commit secrets. GET requests default to No Auth; select Bearer Token for private access. Use test data for mutations."
+    "description": "Communities and moderation API requests. Set baseUrl, token, and the required resource variables. Guest reads default to No Auth. Select Bearer Token for approved Private access. Keep the token local and use test data for mutations."
   },
   "item": [
     {
@@ -13,7 +13,7 @@
         "auth": {
           "type": "noauth"
         },
-        "url": "http://localhost:5000/api/communities",
+        "url": "{{baseUrl}}/api/communities",
         "description": "Returns public and restricted communities for guests. With a valid Bearer token, also returns private communities visible to that user. Expected: 200 with array; 401 for invalid token."
       },
       "response": []
@@ -38,7 +38,7 @@
             }
           ]
         },
-        "url": "http://localhost:5000/api/communities",
+        "url": "{{baseUrl}}/api/communities",
         "description": "Creates a community and assigns creator as moderator. Expected: 201 with community; 400 invalid data; 401 unauthenticated; 409 duplicate name.",
         "body": {
           "mode": "raw",
@@ -60,7 +60,7 @@
         "auth": {
           "type": "noauth"
         },
-        "url": "http://localhost:5000/api/communities?search=programming",
+        "url": "{{baseUrl}}/api/communities?search={{communitySearch}}",
         "description": "Search visible communities by name. Expected: 200 with matching array."
       },
       "response": []
@@ -73,7 +73,7 @@
         "auth": {
           "type": "noauth"
         },
-        "url": "http://localhost:5000/api/communities/{{communityName}}",
+        "url": "{{baseUrl}}/api/communities/{{communityName}}",
         "description": "Returns community details including membership and permission flags. Expected: 200; 403 for unauthorized private access; 404 not found. Add Bearer authentication for approved private access."
       },
       "response": []
@@ -93,7 +93,7 @@
             }
           ]
         },
-        "url": "http://localhost:5000/api/communities/{{communityId}}/join",
+        "url": "{{baseUrl}}/api/communities/{{communityId}}/join",
         "description": "Joins a public community. Expected: 200 with updated community; 401 unauthenticated; 403 restricted/private; 404 missing; 409 already joined."
       },
       "response": []
@@ -113,7 +113,7 @@
             }
           ]
         },
-        "url": "http://localhost:5000/api/communities/{{communityId}}/leave",
+        "url": "{{baseUrl}}/api/communities/{{communityId}}/leave",
         "description": "Removes ordinary membership. Expected: 200; 400 no removable membership; 401 unauthenticated."
       },
       "response": []
@@ -138,8 +138,8 @@
             }
           ]
         },
-        "url": "http://localhost:5000/api/communities/{{communityId}}/approve",
-        "description": "Moderator approves a registered user by username (or userId). Expected: 200; 401 unauthenticated; 403 not moderator; 404 user/community not found.",
+        "url": "{{baseUrl}}/api/communities/{{communityId}}/approve",
+        "description": "Moderator approves a pending membership request by username (or userId). Expected: 200; 401 unauthenticated; 403 not moderator; 404 user, community, or pending request not found.",
         "body": {
           "mode": "raw",
           "raw": "{\"username\": \"{{username}}\"}",
@@ -167,8 +167,8 @@
             }
           ]
         },
-        "url": "http://localhost:5000/api/communities/{{communityId}}/posts/{{postId}}",
-        "description": "Moderator removes a post belonging to the community and its comments. Expected: 200; 401 unauthenticated; 403 not moderator; 404 post not found. Destructive: use test data."
+        "url": "{{baseUrl}}/api/communities/{{communityId}}/posts/{{postId}}",
+        "description": "Moderator removes a post belonging to the community and its comments and votes. Expected: 200; 401 unauthenticated; 403 not moderator; 404 post not found. Destructive: use test data."
       },
       "response": []
     },
@@ -187,7 +187,7 @@
             }
           ]
         },
-        "url": "http://localhost:5000/api/communities/{{communityId}}/posts/{{postId}}/comments/{{commentId}}",
+        "url": "{{baseUrl}}/api/communities/{{communityId}}/posts/{{postId}}/comments/{{commentId}}",
         "description": "Moderator soft-deletes a comment belonging to a post in the community. Expected: 200; 401 unauthenticated; 403 not moderator; 404 post/comment not found. Destructive: use test data."
       },
       "response": []
@@ -207,8 +207,8 @@
             }
           ]
         },
-        "url": "http://localhost:5000/api/communities/request/{{communityName}}",
-        "description": "Authenticated user requests membership in a non-public community. 200 request sent; 401 unauthenticated; 404 unavailable; 409 already a member."
+        "url": "{{baseUrl}}/api/communities/request/{{communityName}}",
+        "description": "Authenticated user requests membership in a non-public community. 200 request sent; 401 unauthenticated; 404 unavailable; 409 existing membership or invitation."
       },
       "response": []
     },
@@ -227,7 +227,7 @@
             }
           ]
         },
-        "url": "http://localhost:5000/api/communities/request/{{communityName}}",
+        "url": "{{baseUrl}}/api/communities/request/{{communityName}}",
         "description": "Returns pending boolean for the authenticated user. 200 or 401."
       },
       "response": []
@@ -247,7 +247,7 @@
             }
           ]
         },
-        "url": "http://localhost:5000/api/communities/{{communityId}}/requests",
+        "url": "{{baseUrl}}/api/communities/{{communityId}}/requests",
         "description": "Moderator lists pending users with IDs and usernames. 200; 401; 403."
       },
       "response": []
@@ -267,10 +267,130 @@
             }
           ]
         },
-        "url": "http://localhost:5000/api/communities/{{communityId}}/requests/{{userId}}",
+        "url": "{{baseUrl}}/api/communities/{{communityId}}/requests/{{userId}}",
         "description": "Moderator rejects a pending request. 200; 401; 403; 404 no pending request."
       },
       "response": []
+    },
+    {
+      "name": "Send invitation",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/communities/{{communityId}}/invite",
+        "description": "Invites a registered user to a Restricted or Private community as its moderator.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"username\":\"{{username}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get invitations",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/communities/invitations",
+        "description": "Lists the authenticated user’s pending community invitations."
+      }
+    },
+    {
+      "name": "Respond to invitation",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/communities/{{communityId}}/invitation",
+        "description": "Accepts or declines an invitation. Set acceptInvitation to true or false as the invitee.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"accept\":{{acceptInvitation}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get community members",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/communities/{{communityId}}/members",
+        "description": "Lists active community members and their roles as a moderator."
+      }
+    },
+    {
+      "name": "Remove community member",
+      "request": {
+        "method": "DELETE",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/communities/{{communityId}}/members/{{userId}}",
+        "description": "Removes an active ordinary member as a moderator."
+      }
     }
   ],
   "variable": [
@@ -308,6 +428,18 @@
       "key": "userId",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "communitySearch",
+      "value": "programming"
+    },
+    {
+      "key": "acceptInvitation",
+      "value": "true"
     }
   ]
 }

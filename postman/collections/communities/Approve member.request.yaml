@@ -1,7 +1,7 @@
 $kind: http-request
-description: 'Moderator approves a registered user by username (or userId). Expected: 200; 401 unauthenticated; 403 not moderator;
-  404 user/community not found.'
-url: http://localhost:5000/api/communities/{{communityId}}/approve
+description: 'Moderator approves a pending membership request by username (or userId). Expected: 200; 401 unauthenticated; 403 not moderator;
+  404 user, community, or pending request not found.'
+url: "{{baseUrl}}/api/communities/{{communityId}}/approve"
 method: POST
 headers:
   Authorization: Bearer {{token}}

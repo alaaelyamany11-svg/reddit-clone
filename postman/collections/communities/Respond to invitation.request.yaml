@@ -1,0 +1,11 @@
+$kind: http-request
+description: "Accepts or declines an invitation. Set acceptInvitation to true or false as the invitee."
+url: "{{baseUrl}}/api/communities/{{communityId}}/invitation"
+method: POST
+headers:
+  Authorization: "Bearer {{token}}"
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"accept":{{acceptInvitation}}}'
+order: 16000

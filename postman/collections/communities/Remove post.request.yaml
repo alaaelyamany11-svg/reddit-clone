@@ -1,7 +1,7 @@
 $kind: http-request
-description: 'Moderator removes a post belonging to the community and its comments. Expected: 200; 401 unauthenticated; 403
+description: 'Moderator removes a post belonging to the community and its comments and votes. Expected: 200; 401 unauthenticated; 403
   not moderator; 404 post not found. Destructive: use test data.'
-url: http://localhost:5000/api/communities/{{communityId}}/posts/{{postId}}
+url: "{{baseUrl}}/api/communities/{{communityId}}/posts/{{postId}}"
 method: DELETE
 headers:
   Authorization: Bearer {{token}}

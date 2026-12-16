@@ -1,0 +1,7 @@
+$kind: http-request
+description: "Lists the authenticated user’s pending community invitations."
+url: "{{baseUrl}}/api/communities/invitations"
+method: GET
+headers:
+  Authorization: "Bearer {{token}}"
+order: 15000

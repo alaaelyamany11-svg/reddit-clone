@@ -1,5 +1,5 @@
 $kind: http-request
-description: ""
-url: http://localhost:5000/api/posts/64b7f0c2a1b2c3d4e5f60718/comments
+description: "Returns the comment tree. Public and Restricted threads support guest reads. For Private threads, send a valid Bearer token for an approved member or moderator."
+url: "{{baseUrl}}/api/posts/{{postId}}/comments"
 method: GET
 order: 3000

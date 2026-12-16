@@ -1,6 +1,6 @@
 $kind: http-request
 description: 'Returns public and restricted communities for guests. With a valid Bearer token, also returns private communities
   visible to that user. Expected: 200 with array; 401 for invalid token.'
-url: http://localhost:5000/api/communities
+url: "{{baseUrl}}/api/communities"
 method: GET
 order: 1000

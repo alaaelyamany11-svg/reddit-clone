@@ -1,7 +1,7 @@
 $kind: http-request
 description: 'Joins a public community. Expected: 200 with updated community; 401 unauthenticated; 403 restricted/private;
   404 missing; 409 already joined.'
-url: http://localhost:5000/api/communities/{{communityId}}/join
+url: "{{baseUrl}}/api/communities/{{communityId}}/join"
 method: POST
 headers:
   Authorization: Bearer {{token}}

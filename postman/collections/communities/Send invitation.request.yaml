@@ -1,0 +1,11 @@
+$kind: http-request
+description: "Invites a registered user to a Restricted or Private community as its moderator."
+url: "{{baseUrl}}/api/communities/{{communityId}}/invite"
+method: POST
+headers:
+  Authorization: "Bearer {{token}}"
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"username":"{{username}}"}'
+order: 14000

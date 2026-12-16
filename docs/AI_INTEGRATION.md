@@ -6,8 +6,7 @@ Users click **✨ Summarize** on a post page to get a short AI summary of the po
 
 ## Provider
 
-- **Google Gemini API**, model `gemini-4-hydrogen` (set in `.env`), thinking level `low` for speed.
-- Chosen because it has a free tier with no credit card and a simple REST API.
+The backend uses the Google Gemini REST API. `GEMINI_MODEL` selects the model. Choose one available to your API key that supports `generateContent` and the request’s `low` thinking setting.
 
 ## How it works
 
@@ -16,15 +15,13 @@ SummarizeButton (React) → POST /api/ai/summarize { title, content }
 → aiController (validates, builds prompt) → aiService (calls Gemini) → summary → React
 ```
 
-React never calls Gemini directly: the API key would be visible in the browser. The key is only used on the backend.
-
-React never calls Gemini directly: the API key would be visible in the browser. The key is only used on the backend.
+The backend calls Gemini and keeps the API key server-side.
 
 The route is protected by the shared auth middleware, so only logged-in users can request summaries.
 
 | File | Role |
 |---|---|
-| `backend/services/aiService.js` | Only file that talks to Gemini (timeout, error handling) |
+| `backend/services/aiService.js` | Only file that talks to Gemini (provider error handling) |
 | `backend/controllers/aiController.js` | Validation + prompt |
 | `backend/routes/aiRoutes.js` | `POST /api/ai/summarize` |
 | `frontend/src/components/ai/SummarizeButton.jsx` | Button, loading state, summary box |
@@ -33,7 +30,14 @@ The route is protected by the shared auth middleware, so only logged-in users ca
 
 `POST /api/ai/summarize` with `{ "title": "...", "content": "..." }` → `200 { "summary": "..." }`
 
-Errors: `400` missing title · `401` not logged in · `429` too many requests · `500` AI not configured · `502` AI failed · `504` AI took over 20 s
+| Status | Condition |
+|---|---|
+| `400` | The title is missing or blank, or the request JSON is malformed. |
+| `401` | The Bearer token is missing, invalid, or expired. |
+| `413` | The JSON body exceeds the general request limit. |
+| `429` | Gemini returned a rate-limit response. |
+| `500` | Gemini configuration is missing or an unexpected error occurred. |
+| `502` | Gemini returned another non-success HTTP response or no usable summary text. |
 
 ## Prompt
 
@@ -45,13 +49,13 @@ This was improved in steps: the first prompt produced rewordings as long as shor
 
 ## Setup and security
 
-Copy `backend/.env.example` to `backend/.env` and add your own free key from https://aistudio.google.com:
+Create `backend/.env` manually, or open it if it already contains backend settings. Get a key from [Google AI Studio](https://aistudio.google.com/) and add these settings with your own values.
 ```
 GEMINI_API_KEY=your-key-here
-GEMINI_MODEL=gemini-4-hydrogen
+GEMINI_MODEL=your_gemini_model_id
 ```
-`.env` is git-ignored, so keys never reach GitHub. Each team member uses their own key.
+`GEMINI_API_KEY` authenticates backend requests to Gemini. `GEMINI_MODEL` takes a compatible model ID without the `models/` prefix. Both are required. Restart the backend after editing the file. Keep `backend/.env` out of version control and use your own API key.
 
 ## Limits
 
-20-second timeout · post text cut to 5000 characters · free-tier rate limits return a friendly `429` message · the button is disabled while loading and hidden once a summary is shown.
+The backend trims post text and uses up to 5,000 characters. Gemini rate limits return `429` with a user-facing message. The button is disabled while loading and hidden once a summary is shown.

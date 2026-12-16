@@ -1,0 +1,7 @@
+$kind: http-request
+description: "Lists active community members and their roles as a moderator."
+url: "{{baseUrl}}/api/communities/{{communityId}}/members"
+method: GET
+headers:
+  Authorization: "Bearer {{token}}"
+order: 17000

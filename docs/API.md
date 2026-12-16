@@ -11,7 +11,7 @@ This document describes the Express API implemented in `backend/`. It is based o
 - Routes marked **Optional auth** accept requests without a token; when a valid token is supplied, responses may include the caller's vote or membership details.
 - IDs are MongoDB ObjectIds unless stated otherwise.
 
-The server accepts JSON bodies up to 100 KB for general routes and 12 MB for `/api/posts` to support Base64 media. Oversized requests return `413`.
+The server accepts JSON bodies up to 100 KB for general routes, 2 MB for `/api/auth/profile`, and 12 MB for `/api/posts`. The larger limits support Base64 profile images and post media. Oversized requests return `413`.
 
 ## Authentication and profiles
 
@@ -54,7 +54,7 @@ Google login:
 
 Successful login returns `200` with `{ "message", "token" }`. Registration returns `201` with a message. Registration conflicts return `409`; invalid credentials return `401`.
 
-Profile update accepts string fields: `username`, `bio`, `displayName`, `avatar`, `profileImage`, `bannerColor`, `gender`, and `website`. `username` is required. `bannerColor` must be a six-digit hex color; `website`, when set, must be an HTTP(S) URL. `avatar` must be one of the supported preset emoji or empty. `profileImage` may be an empty string or a Base64 JPEG, PNG, or WebP data URL smaller than 1 MB. A profile response omits password and Google ID values.
+Profile update accepts string fields: `username`, `bio`, `displayName`, `avatar`, `profileImage`, `bannerColor`, `gender`, and `website`. `username` is required. `bannerColor` must be a six-digit hex color; `website`, when set, must be an HTTP(S) URL. `avatar` must be one of the supported preset emoji or empty. `profileImage` may be an empty string or a Base64 JPEG, PNG, or WebP data URL. The decoded image can be up to 1 MiB (1,048,576 bytes). The complete JSON request is subject to the separate 2 MB request limit. A profile response omits password and Google ID values.
 
 User search returns an array with `username`, `displayName`, `bio`, `avatar`, and `profileImage`. Public profile lookup also includes `bannerColor`.
 
@@ -151,7 +151,7 @@ Public communities allow users to join directly; posting requires membership. Re
 
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
-| `GET` | `/api/posts/:postId/comments` | Optional | Get comments as a nested tree, oldest first. |
+| `GET` | `/api/posts/:postId/comments` | Optional for Public or Restricted. Required for Private. | Get comments as a nested tree, oldest first. |
 | `POST` | `/api/posts/:postId/comments` | Required | Add a comment or reply. |
 | `PATCH` | `/api/comments/:id` | Required | Edit the caller's comment. |
 | `DELETE` | `/api/comments/:id` | Required | Delete the caller's comment. |
@@ -162,7 +162,9 @@ Add comment body:
 { "body": "Comment text", "parentId": "<optional parent comment ID>" }
 ```
 
-Omit `parentId` for a top-level comment. Replies must refer to a non-deleted comment on the same post. The GET response is `{ "count", "comments" }`, with each comment's replies nested under it. Deleting a comment with replies keeps a `[deleted]` placeholder; a comment without replies is removed. Community moderators can remove comments through the community moderation route, which leaves a `[removed by moderator]` placeholder.
+Omit `parentId` for a top-level comment. Replies must refer to a non-deleted comment on the same post. Reading comments on a Private post requires a valid Bearer token and an approved membership or moderator role in that community. Guests and authenticated users without access receive `403`. A supplied invalid or expired token returns `401`. Public and Restricted threads support guest reads. Creating a comment or reply in a Restricted or Private community requires an approved membership or moderator role.
+
+The GET response is `{ "count", "comments" }`, with each comment's replies nested under it. The `count` includes deleted comment placeholders. Deleting a comment with replies keeps a `[deleted]` placeholder; a comment without replies is removed. Community moderators can remove comments through the community moderation route, which leaves a `[removed by moderator]` placeholder.
 
 ## AI summary
 
@@ -170,7 +172,16 @@ Omit `parentId` for a top-level comment. Replies must refer to a non-deleted com
 |---|---|---|---|
 | `POST` | `/api/ai/summarize` | Required | Generate a short summary for post text. |
 
-Body: `{ "title": "...", "content": "..." }`. The title is required; content may be empty and is truncated to 5,000 characters. The response is `{ "summary": "..." }`. Provider errors are returned as JSON messages with the provider's status where available.
+Body: `{ "title": "...", "content": "..." }`. Provide a non-empty string for `title`. Content may be omitted or empty. The backend trims content and uses up to 5,000 characters. Success returns `200` with `{ "summary": "..." }`.
+
+| Status | Condition |
+|---|---|
+| `400` | The title is missing or blank, or the request JSON is malformed. |
+| `401` | The Bearer token is missing, invalid, or expired. |
+| `413` | The JSON body exceeds the general request limit. |
+| `429` | Gemini returned a rate-limit response. |
+| `500` | Gemini configuration is missing or an unexpected error occurred. |
+| `502` | Gemini returned another non-success HTTP response or no usable summary text. |
 
 ## Health and legacy uploads
 

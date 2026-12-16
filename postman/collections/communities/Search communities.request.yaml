@@ -1,5 +1,5 @@
 $kind: http-request
 description: 'Search visible communities by name. Expected: 200 with matching array.'
-url: http://localhost:5000/api/communities?search=programming
+url: "{{baseUrl}}/api/communities?search={{communitySearch}}"
 method: GET
 order: 3000

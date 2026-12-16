@@ -1,7 +1,10 @@
 $kind: http-request
 description: ""
-url: http://localhost:5000/api/ai/summarize
+url: "{{baseUrl}}/api/ai/summarize"
 method: POST
+headers:
+  Authorization: "Bearer {{token}}"
+  Content-Type: application/json
 body:
   type: json
   content: "{\r
