@@ -1,6 +1,6 @@
 # Database schema
 
-Reddit Clone stores its data in six MongoDB collections. The diagram reflects the Mongoose models on `main` at commit `623e114`.
+Reddit Clone stores its data in six MongoDB collections. This logical schema reflects the Mongoose models in the supplied repository snapshot (`be4320d`).
 
 ## Entity relationship diagram
 
@@ -20,7 +20,6 @@ erDiagram
     COMMENTS |o..o{ COMMENTS : parent_of
     USERS ||..o{ VOTES : casts
     POSTS ||..o{ VOTES : receives
-    POSTS ||--o{ POST_MEDIA : embeds
 
     USERS {
         ObjectId _id PK
@@ -37,7 +36,6 @@ erDiagram
         String website
         Date createdAt
         Date updatedAt
-        Number __v
     }
 
     COMMUNITIES {
@@ -49,7 +47,6 @@ erDiagram
         ObjectId creator FK
         Date createdAt
         Date updatedAt
-        Number __v
     }
 
     MEMBERSHIPS {
@@ -62,7 +59,6 @@ erDiagram
         Boolean invited
         Date createdAt
         Date updatedAt
-        Number __v
     }
 
     POSTS {
@@ -72,18 +68,11 @@ erDiagram
         ObjectId author FK
         ObjectId community FK
         Number votes "aggregate score"
-        SubdocumentArray media
+        Object[] media "embedded objects: url, type, filename"
         Date createdAt
         Date updatedAt
-        Number __v
     }
 
-    POST_MEDIA {
-        ObjectId _id "embedded subdocument ID"
-        String url "required"
-        String type "required; image or video"
-        String filename "optional"
-    }
 
     COMMENTS {
         ObjectId _id PK
@@ -94,7 +83,6 @@ erDiagram
         Boolean isDeleted
         Date createdAt
         Date updatedAt
-        Number __v
     }
 
     VOTES {
@@ -104,13 +92,22 @@ erDiagram
         Number voteType "required; 1 or -1"
         Date createdAt
         Date updatedAt
-        Number __v
     }
 ```
 
-`PK` marks a collection document's primary key, `UK` marks a single-field unique key, and `FK` marks a Mongoose `ObjectId` reference. Each reference is required except `comments.parent`. A top-level comment has no parent, and any comment can have zero or more replies. `POST_MEDIA` shows the embedded structure of `posts.media`. Each attachment belongs to one post and has its own subdocument ID.
+`PK` marks a collection document's primary key, `UK` marks a single-field unique key, and `FK` marks a Mongoose `ObjectId` reference. Each reference is required except `comments.parent`. In particular, `comments.author` references `users._id`, and `comments.parent` references `comments._id`. A top-level comment has no parent, and any comment can have zero or more replies. These are logical MongoDB references, not SQL-enforced foreign keys.
 
-Mongoose supplies the document IDs, `createdAt` and `updatedAt` timestamps, and the default `__v` version key for the six collection schemas.
+Mongoose supplies the document IDs and the `createdAt` and `updatedAt` timestamps. Internal version keys and automatically generated media subdocument IDs are omitted from the logical diagram for clarity.
+
+## Embedded post media
+
+`posts.media` is an array of embedded objects (images or videos), not a separate collection or a foreign key. Each object contains:
+
+| Field | Type | Validation |
+| --- | --- | --- |
+| `url` | String | Required |
+| `type` | String | Required; `image` or `video` |
+| `filename` | String | Optional |
 
 ## Unique constraints and indexes
 
@@ -138,3 +135,4 @@ Each collection has the MongoDB unique index on `_id`. In the table, `1` indicat
 - **Communities and memberships.** Community type defaults to `Public`. Membership role defaults to `member`, and `approved`, `pending`, and `invited` default to `false`.
 - **Posts.** The title and content are trimmed. Content defaults to an empty string, the vote score starts at zero, and the media array starts empty. A post must have text or at least one attachment.
 - **Comments.** The body is trimmed, `parent` defaults to `null`, and `isDeleted` defaults to `false`.
+- **Votes.** `voteType` must be either `1` (upvote) or `-1` (downvote).
