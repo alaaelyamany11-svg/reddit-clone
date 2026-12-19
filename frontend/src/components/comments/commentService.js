@@ -1,5 +1,5 @@
 import { API_URL } from "../../apiConfig";
-import { getToken } from "../../currentUser";
+import { getToken } from "../../users/currentUser";
 
 // Sends a request to the backend, returns the JSON,
 // or throws an error with the backend's message.

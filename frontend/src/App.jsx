@@ -31,11 +31,11 @@ import {
 
 import { FaReddit } from "react-icons/fa";
 
-import Register from "./pages/Register";
-import Login from "./pages/Login";
-import Profile from "./pages/Profile";
-import SearchUsers from "./pages/SearchUsers";
-import PublicProfile from "./pages/PublicProfile";
+import Register from "./users/pages/Register";
+import Login from "./users/pages/Login";
+import Profile from "./users/pages/Profile";
+import SearchUsers from "./users/pages/SearchUsers";
+import PublicProfile from "./users/pages/PublicProfile";
 import PostPage from "./pages/PostPage";
 
 import { useState, useEffect } from "react";

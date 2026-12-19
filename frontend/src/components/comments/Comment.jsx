@@ -1,7 +1,7 @@
 import { useState } from "react";
 import CommentForm from "./CommentForm";
 import "./Comment.css";
-import { getCurrentUserId } from "../../currentUser";
+import { getCurrentUserId } from "../../users/currentUser";
 import { editComment, deleteComment } from "./commentService";
 
 function Comment({ comment, postId, onReload }) {
