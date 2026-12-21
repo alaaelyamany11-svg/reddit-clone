@@ -1,5 +1,5 @@
 $kind: http-request
-description: ""
+description: 'Adds a top-level comment to a post. Login required (Bearer token). body must be a non-empty string. Expected: 201; 400 invalid input; 401 not logged in; 403 Restricted/Private community without approval; 404 post not found.'
 url: "{{baseUrl}}/api/posts/{{postId}}/comments"
 method: POST
 headers:

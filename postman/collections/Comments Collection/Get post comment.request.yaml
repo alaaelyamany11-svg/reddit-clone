@@ -1,5 +1,5 @@
 $kind: http-request
-description: "Returns the comment tree. Public and Restricted threads support guest reads. For Private threads, send a valid Bearer token for an approved member or moderator."
+description: "Returns the comment tree, oldest first. count excludes [deleted] placeholders. Public and Restricted threads support guest reads. For Private threads, send a valid Bearer token for an approved member or moderator."
 url: "{{baseUrl}}/api/posts/{{postId}}/comments"
 method: GET
 order: 3000

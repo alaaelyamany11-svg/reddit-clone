@@ -1,5 +1,5 @@
 $kind: http-request
-description: ""
+description: 'AI summary of a post. Login required. title must be a non-empty string; content is optional text. Expected: 200 { summary }; 400 invalid input; 401 not logged in; 429 AI rate limit; 502 AI failed; 504 AI took over 20 s.'
 url: "{{baseUrl}}/api/ai/summarize"
 method: POST
 headers:
@@ -7,11 +7,5 @@ headers:
   Content-Type: application/json
 body:
   type: json
-  content: "{\r
-
-    \  \"title\": \"Should I learn React or Vue as my first framework?\",\r
-
-    \  \"content\": \"I've been learning plain JavaScript for about four months. I can build small projects with the DOM, fetch data from APIs and handle events. Now I want to learn a framework because most job posts ask for one. Everyone online says React because it has more jobs, but some friends say Vue is easier for beginners and the documentation is better. I'm worried that if I pick Vue I'll have to relearn everything later for a job. On the other hand, I don't want to get overwhelmed with React's ecosystem like Redux and Next.js. My goal is to get a junior frontend job within a year. Which one would you pick in my situation, and why?\"\r
-
-    }"
+  content: '{ "title": "Should I learn React or Vue as my first framework?", "content": "I have been learning JavaScript for four months and want to learn a framework for a junior frontend job. React has more jobs, but friends say Vue is easier for beginners. Which one would you pick?" }'
 order: 5000

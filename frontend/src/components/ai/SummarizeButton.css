@@ -44,3 +44,30 @@
   color: #ff585b;
   font-size: 13px;
 }
+
+/* Ask AI */
+.ai-ask {
+  margin-top: 12px;
+}
+
+.ai-ask-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ai-ask-row input {
+  flex: 1;
+  border: 1px solid #343536;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 13px;
+  color: #d7dadc;
+  background: transparent;
+  outline: none;
+}
+
+.ai-ask-row input:focus {
+  border-color: #d7dadc;
+}

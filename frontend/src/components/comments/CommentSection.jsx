@@ -3,7 +3,6 @@ import Comment from "./Comment";
 import CommentForm from "./CommentForm";
 import { getComments } from "./commentService";
 
-
 function CommentSection({ postId }) {
   const [comments, setComments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -18,14 +17,14 @@ function CommentSection({ postId }) {
         setError("");
       } catch (err) {
         setError(err.message);
-      } finally {
+      } finally { //either the comments loaded successfully or there was an error, we are done loading
         setLoading(false);
       }
     }
-
     loadComments();
   }, [postId, refreshKey]);
 
+  // Changing refreshKey makes the useEffect above load the comments again
   function reload() {
     setRefreshKey(refreshKey + 1);
   }
@@ -35,17 +34,10 @@ function CommentSection({ postId }) {
   return (
     <div className="comment-section">
       <CommentForm postId={postId} onSuccess={reload} />
-
       {error && <p className="comment-error">{error}</p>}
       {!error && comments.length === 0 && <p>No comments yet. Be the first!</p>}
-
       {comments.map((comment) => (
-        <Comment
-          key={comment._id}
-          comment={comment}
-          postId={postId}
-          onReload={reload}
-        />
+        <Comment key={comment._id} comment={comment} postId={postId} onReload={reload} />
       ))}
     </div>
   );

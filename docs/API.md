@@ -162,9 +162,9 @@ Add comment body:
 { "body": "Comment text", "parentId": "<optional parent comment ID>" }
 ```
 
-Omit `parentId` for a top-level comment. Replies must refer to a non-deleted comment on the same post. Reading comments on a Private post requires a valid Bearer token and an approved membership or moderator role in that community. Guests and authenticated users without access receive `403`. A supplied invalid or expired token returns `401`. Public and Restricted threads support guest reads. Creating a comment or reply in a Restricted or Private community requires an approved membership or moderator role.
+`body` must be a non-empty string. Omit `parentId` for a top-level comment; when sent, it must be a comment ID string. Invalid types return `400`. Replies must refer to a non-deleted comment on the same post. Editing uses the same body rule: `{ "body": "New text" }`. Reading comments on a Private post requires a valid Bearer token and an approved membership or moderator role in that community. Guests and authenticated users without access receive `403`. A supplied invalid or expired token returns `401`. Public and Restricted threads support guest reads. Creating a comment or reply in a Restricted or Private community requires an approved membership or moderator role.
 
-The GET response is `{ "count", "comments" }`, with each comment's replies nested under it. The `count` includes deleted comment placeholders. Deleting a comment with replies keeps a `[deleted]` placeholder; a comment without replies is removed. Community moderators can remove comments through the community moderation route, which leaves a `[removed by moderator]` placeholder.
+The GET response is `{ "count", "comments" }`, with each comment's replies nested under it. Each comment has `isMine: true` when it belongs to the caller (send the Bearer token to get it). The `count` excludes `[deleted]` and `[removed by moderator]` placeholders, so it matches the comment count shown in the feed. The placeholders are still returned in `comments` so their replies keep their place. Deleting a comment with replies keeps a `[deleted]` placeholder; a comment without replies is removed. Community moderators can remove comments through the community moderation route, which leaves a `[removed by moderator]` placeholder.
 
 ## AI summary
 
@@ -172,16 +172,25 @@ The GET response is `{ "count", "comments" }`, with each comment's replies neste
 |---|---|---|---|
 | `POST` | `/api/ai/summarize` | Required | Generate a short summary for post text. |
 
-Body: `{ "title": "...", "content": "..." }`. Provide a non-empty string for `title`. Content may be omitted or empty. The backend trims content and uses up to 5,000 characters. Success returns `200` with `{ "summary": "..." }`.
+Body: `{ "title": "...", "content": "..." }`. Provide a non-empty string for `title`. Content may be omitted, empty, or a string; any other type returns `400`. The backend trims content and uses up to 5,000 characters. Success returns `200` with `{ "summary": "..." }`.
 
 | Status | Condition |
 |---|---|
-| `400` | The title is missing or blank, or the request JSON is malformed. |
+| `400` | The title is missing, blank, or not a string; the content is not a string; or the request JSON is malformed. |
 | `401` | The Bearer token is missing, invalid, or expired. |
 | `413` | The JSON body exceeds the general request limit. |
 | `429` | Gemini returned a rate-limit response. |
-| `500` | Gemini configuration is missing or an unexpected error occurred. |
-| `502` | Gemini returned another non-success HTTP response or no usable summary text. |
+| `500` | `GEMINI_API_KEY` or `GEMINI_MODEL` is missing, or an unexpected error occurred. |
+| `502` | Gemini could not be reached, returned another non-success response, or returned no summary text. |
+| `504` | Gemini did not answer within 20 seconds. |
+
+### Ask AI about a post
+
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| `POST` | `/api/ai/posts/:postId/ask` | Required | Answer a question, or do a simple task such as translating, using only the post and its comments. |
+
+Body: `{ "question": "..." }` (a question or a simple task, such as "Translate it into Arabic"). The question must be a non-empty string of at most 300 characters. The backend sends the post and up to 50 non-deleted comments to Gemini. Success returns `200` with `{ "answer": "..." }`. When the post and comments do not contain the answer, the AI replies "The post and comments don't say." Posts in Private communities require an approved membership or moderator role (`403` otherwise). Other errors match the summary endpoint (`400`, `401`, `404`, `429`, `500`, `502`, `504`).
 
 ## Health and legacy uploads
 

@@ -1,5 +1,5 @@
 $kind: http-request
-description: ""
+description: 'Adds a reply. Same as Add comment, plus parentId: the ID of a non-deleted comment on the same post. Expected: 201; 400 invalid parentId or deleted parent; 404 parent not on this post.'
 url: "{{baseUrl}}/api/posts/{{postId}}/comments"
 method: POST
 headers:

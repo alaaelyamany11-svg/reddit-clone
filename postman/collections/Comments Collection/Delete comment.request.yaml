@@ -1,0 +1,7 @@
+$kind: http-request
+description: 'Deletes the caller''s own comment. Login required. With replies it becomes a [deleted] placeholder; without replies it is removed. Expected: 200 { softDeleted }; 403 not the author; 404 comment not found or already deleted.'
+url: "{{baseUrl}}/api/comments/{{commentId}}"
+method: DELETE
+headers:
+  Authorization: "Bearer {{token}}"
+order: 4500

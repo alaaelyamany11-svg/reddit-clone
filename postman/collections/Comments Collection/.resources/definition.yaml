@@ -1,1 +1,2 @@
 $kind: collection
+description: 'Member 4 - Comments and AI summary. Variables used: baseUrl (http://localhost:5000), token (from the login request), postId, commentId, parentCommentId. Set them in your Postman environment or globals; keep the token local.'

@@ -1,0 +1,11 @@
+$kind: http-request
+description: 'Ask AI about a post: answers questions or does simple tasks (like translating) using only the post and its comments. Login required. question: non-empty text, max 300 characters. Expected: 200 { answer }; 400 invalid input; 401 not logged in; 403 Private community; 404 post not found; 429/502/504 AI errors.'
+url: "{{baseUrl}}/api/ai/posts/{{postId}}/ask"
+method: POST
+headers:
+  Authorization: "Bearer {{token}}"
+  Content-Type: application/json
+body:
+  type: json
+  content: '{ "question": "What did the commenters think about the ending?" }'
+order: 6000

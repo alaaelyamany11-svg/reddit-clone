@@ -1,5 +1,5 @@
 $kind: http-request
-description: ""
+description: 'Edits the caller''s own comment. Login required. body must be a non-empty string. Expected: 200; 400 invalid input; 403 not the author; 404 comment not found or deleted.'
 url: "{{baseUrl}}/api/comments/{{commentId}}"
 method: PATCH
 headers:

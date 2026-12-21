@@ -3,7 +3,6 @@ import "./SummarizeButton.css";
 import { API_URL } from "../../apiConfig";
 import { getToken } from "../../currentUser";
 
-
 function SummarizeButton({ title, content }) {
   const [summary, setSummary] = useState("");
   const [loading, setLoading] = useState(false);
@@ -14,22 +13,16 @@ function SummarizeButton({ title, content }) {
     setError("");
     try {
       const token = getToken();
-      if (!token) {
-        throw new Error("Please log in to use Summarize");
-      }
+      if (!token) throw new Error("Please log in to use Summarize");
 
       const res = await fetch(`${API_URL}/api/ai/summarize`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ title, content }),
       });
       const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || "Could not summarize this post");
-      }
+      if (!res.ok) throw new Error(data.message || "Could not summarize this post");
+
       setSummary(data.summary);
     } catch (err) {
       setError(err.message);
@@ -40,18 +33,12 @@ function SummarizeButton({ title, content }) {
 
   return (
     <div className="ai-summary">
-      {!summary && (
-        <button
-          className="ai-summary-button"
-          onClick={handleSummarize}
-          disabled={loading}
-        >
+      {!summary && ( // Only show the button if there is no summary yet
+        <button className="ai-summary-button" onClick={handleSummarize} disabled={loading}>
           {loading ? "Summarizing..." : "✨ Summarize"}
         </button>
       )}
-
       {error && <p className="ai-summary-error">{error}</p>}
-
       {summary && (
         <div className="ai-summary-box">
           <span className="ai-summary-label">AI Summary</span>
