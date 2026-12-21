@@ -1,7 +1,7 @@
 import { useState } from "react";
 import "./SummarizeButton.css";
 import { API_URL } from "../../apiConfig";
-import { getToken } from "../../currentUser";
+import { getToken } from "../../users/currentUser";
 
 function AskAI({ postId }) {
   const [question, setQuestion] = useState("");

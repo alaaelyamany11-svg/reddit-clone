@@ -4,7 +4,7 @@ import CommentSection from "../components/comments/CommentSection";
 import SummarizeButton from "../components/ai/SummarizeButton";
 import AskAI from "../components/ai/AskAI";
 import { API_URL } from "../apiConfig";
-import { getToken } from "../currentUser";
+import { getToken } from "../users/currentUser";
 
 function PostPage() {
   const { postId } = useParams();
