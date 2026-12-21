@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { JoinButton } from "./communities";
 import { getInvitations, respondInvitation } from "./communityService";
-import { getToken } from "../currentUser";
+import { getToken } from "../users/currentUser";
 
 export default function CommunitySearch({ communities, onJoin }) {
   const [search, setSearch] = useState("");

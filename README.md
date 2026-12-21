@@ -192,6 +192,13 @@ For the complete route list, authentication requirements, request formats, and r
 
 Postman collections are available in the `postman/` directory.
 
+## Deployment (Bonus)
+
+The application is deployed on Railway using MongoDB Atlas.
+
+- [Live Website](https://graceful-caring-production-9b60c289.up.railway.app)
+- [Backend API](https://reddit-clone-production-6cee92e2.up.railway.app)
+
 ## Project Documentation
 
 - [Database Schema Diagram](docs/DATABASE_SCHEMA.md)

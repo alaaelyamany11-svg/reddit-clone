@@ -1,5 +1,5 @@
 import { API_URL } from "../apiConfig";
-import { getToken } from "../currentUser";
+import { getToken } from "../users/currentUser";
 
 async function request(path = "", method = "GET", body) {
   const token = getToken();

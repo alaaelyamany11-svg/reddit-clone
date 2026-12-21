@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { FaRedditAlien } from "react-icons/fa";
-import { API_URL } from "../apiConfig";
+import { API_URL } from "../../apiConfig";
 import "./PublicProfile.css";
 
 function PublicProfile() {

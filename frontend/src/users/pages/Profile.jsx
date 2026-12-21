@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { FiEdit2, FiSave } from "react-icons/fi";
 import ProfileAvatar from "../components/ProfileAvatar";
 import ProfileCustomization from "../components/ProfileCustomization";
-import { API_URL } from "../apiConfig";
+import { API_URL } from "../../apiConfig";
 import "./Profile.css";
 
 function Profile() {

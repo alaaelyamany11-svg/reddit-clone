@@ -45,6 +45,6 @@ postSchema.index({ community: 1, createdAt: -1, _id: -1 });          // communit
 postSchema.index({ community: 1, votes: -1, createdAt: -1, _id: -1 }); // community: Top
 postSchema.index({ createdAt: -1, _id: -1 });                         // feed: New
 postSchema.index({ votes: -1, createdAt: -1, _id: -1 });              // feed: Top
-postSchema.index({ author: 1, createdAt: -1 });                       // user profile posts
+
 
 module.exports = mongoose.model("Post", postSchema);

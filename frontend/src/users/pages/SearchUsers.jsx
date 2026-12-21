@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { FiSearch } from "react-icons/fi";
 import UserCard from "../components/UserCard";
-import { API_URL } from "../apiConfig";
+import { API_URL } from "../../apiConfig";
 import "./SearchUsers.css";
 
 function SearchUsers() {

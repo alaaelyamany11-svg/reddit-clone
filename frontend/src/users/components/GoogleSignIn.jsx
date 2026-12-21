@@ -1,5 +1,5 @@
 import { GoogleLogin } from "@react-oauth/google";
-import { API_URL } from "../apiConfig";
+import { API_URL } from "../../apiConfig";
 
 function GoogleSignIn({ setMessage, setLoading, loading }) {
 
